@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { LiveService, type MyLiveClass, type RegistrationInput } from "../services/live.service";
@@ -14,12 +14,12 @@ import {
   LEVEL_LABEL,
   TIME_LABEL,
   WEEK_ORDER,
-  dateParts,
+  dayRange,
+  daysUntil,
   formatTime,
   learnPoints,
   shortDate,
   shortDuration,
-  startsIn,
 } from "../lib/live";
 import type { LiveClass, LiveLevel, LivePreferredTime, PaymentChannel } from "../types/db";
 
@@ -158,14 +158,14 @@ export function LiveClassPage() {
   return (
     <div className="rd lv">
       <Link to="/live" className="lv-back">← Fasallo Toos ah</Link>
-      {cover(cls) && <img className="lv-page-cover" src={cover(cls)!} alt="" />}
-      {mine && (
-        <div className="lv-mine-bar">
-          <MineBox mine={mine} />
-        </div>
-      )}
-      <LiveClassDetail cls={cls} taken={taken(cls.id)} onRegister={() => setRegistering(true)} />
-      <TeacherBox />
+      <ClassHero
+        cls={cls}
+        taken={taken(cls.id)}
+        cover={cover(cls)}
+        mine={mine}
+        onRegister={() => setRegistering(true)}
+      />
+      <ClassMore cls={cls} />
       {registering && (
         <RegistrationSheet cls={cls} full={taken(cls.id) >= cls.seats} onClose={() => setRegistering(false)} />
       )}
@@ -205,127 +205,142 @@ function Icon({ children }: { children: ReactNode }) {
     </svg>
   );
 }
-const CalendarIcon = () => (
-  <Icon>
-    <rect x="3.5" y="5" width="17" height="15" rx="3" />
-    <path d="M8 3v4M16 3v4M3.5 10h17" />
-  </Icon>
-);
-const ClockIcon = () => (
-  <Icon>
-    <circle cx="12" cy="12" r="8.5" />
-    <path d="M12 7.5V12l3 2" />
-  </Icon>
-);
-const TimerIcon = () => (
-  <Icon>
-    <circle cx="12" cy="13" r="7.5" />
-    <path d="M12 9.5V13M9.5 2.5h5" />
-  </Icon>
-);
-const WeeksIcon = () => (
-  <Icon>
-    <path d="M4 6h16M4 12h16M4 18h10" />
-  </Icon>
-);
-const VideoIcon = () => (
-  <Icon>
-    <rect x="3" y="6.5" width="12.5" height="11" rx="2.5" />
-    <path d="m15.5 10.5 5-3v9l-5-3" />
-  </Icon>
-);
-const ChatIcon = () => (
-  <Icon>
-    <path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z" />
-  </Icon>
-);
 const CheckIcon = () => (
   <Icon>
     <path d="m5 12.5 4.5 4.5L19 7.5" />
   </Icon>
 );
 
-function LiveClassDetail({
+/** Class page, first screen: everything needed to decide, and a big button. */
+function ClassHero({
   cls,
   taken,
+  cover,
+  mine,
   onRegister,
 }: {
   cls: LiveClass;
   taken: number;
+  cover: string | null;
+  mine: MyLiveClass | undefined;
   onRegister: () => void;
 }) {
   const seatsLeft = Math.max(0, cls.seats - taken);
   const full = seatsLeft === 0;
   const filled = Math.min(100, Math.round((Math.min(taken, cls.seats) / cls.seats) * 100));
-  const countdown = startsIn(cls);
-  const points = learnPoints(cls.description);
-  const date = cls.start_date ? dateParts(cls.start_date) : null;
+  const countdown = shortCountdown(cls);
+  const hasPrice = (cls.price ?? 0) > 0;
+  const price = hasPrice ? formatPrice(cls.price!, cls.currency) : "Bilaash";
+  const label = !cls.registration_open
+    ? "Diiwaangelinta waa xiran tahay"
+    : full
+      ? "Ku biir liiska sugitaanka"
+      : hasPrice
+        ? `Is diiwaangeli · ${price}`
+        : "Is diiwaangeli bilaash";
+
+  // On phones, a bar with the button stays at the bottom once the big button scrolls away.
+  const btnRef = useRef<HTMLDivElement>(null);
+  const [btnVisible, setBtnVisible] = useState(true);
+  useEffect(() => {
+    const el = btnRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setBtnVisible(e.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  const button = (
+    <button
+      type="button"
+      className={`cp-btn ${full ? "cp-btn-wait" : ""}`}
+      disabled={!cls.registration_open}
+      onClick={onRegister}
+    >
+      {label}
+      {cls.registration_open && <span aria-hidden>→</span>}
+    </button>
+  );
 
   return (
-    <article className={`lv-card lv-${cls.category}`}>
-      <div className="lv-top">
-        <div className="lv-date" aria-label={cls.start_date ? `Bilow: ${shortDate(cls.start_date)}` : "Taariikhda dhawaan"}>
-          {date ? (
-            <>
-              <span className="lv-date-month">{date.month}</span>
-              <span className="lv-date-day">{date.day}</span>
-              <span className="lv-date-year">{date.year}</span>
-            </>
-          ) : (
-            <>
-              <span className="lv-date-month">Bilow</span>
-              <span className="lv-date-day lv-date-tbd">?</span>
-              <span className="lv-date-year">Dhawaan</span>
-            </>
-          )}
-        </div>
-        <div className="lv-title">
-          <div className="lv-tags">
-            <span className="lv-tag">{CATEGORY_LABEL[cls.category]}</span>
-            {countdown && <span className="lv-countdown">{countdown}</span>}
+    <section className="cp">
+      <div className="cp-head">
+        {cover && <img className="cp-thumb" src={cover} alt="" />}
+        <div className="cp-head-text">
+          <div className="cp-tags">
+            <span className="cp-live">● Toos · Google Meet</span>
+            {countdown && <span className="cp-count">{countdown}</span>}
           </div>
-          <h2>{cls.title.replace(/\s+/g, " ")}</h2>
+          <h1>{cls.title.replace(/\s+/g, " ")}</h1>
+          <div className="cp-teacher">
+            <img src="/teacher.jpg" alt="" width={28} height={28} />
+            <span>
+              Macallinkaaga · <b>Ismail Bulbul</b>
+            </span>
+          </div>
         </div>
       </div>
 
-      {cls.class_days.length > 0 && (
-        <div className="lv-week" aria-label="Maalmaha fasalka">
-          {WEEK_ORDER.map((d) => (
-            <span key={d} className={cls.class_days.includes(d) ? "lv-day-on" : ""}>
-              {DAY_SHORT[d]}
-            </span>
-          ))}
-        </div>
-      )}
-
-      <div className="lv-tiles">
-        <div className="lv-tile">
-          <CalendarIcon />
+      <div className="cp-facts">
+        <div>
           <span>Bilow</span>
           <b>{cls.start_date ? shortDate(cls.start_date) : "Dhawaan"}</b>
         </div>
-        <div className="lv-tile">
-          <ClockIcon />
+        <div>
+          <span>Maalmaha</span>
+          <b>{dayRange(cls.class_days) || "Dhawaan"}</b>
+        </div>
+        <div>
           <span>Saacadda</span>
           <b>{cls.start_time ? formatTime(cls.start_time) : "Dhawaan"}</b>
           {cls.start_time && <small>Waqtiga Soomaaliya</small>}
         </div>
-        <div className="lv-tile">
-          <TimerIcon />
-          <span>Fasal kasta</span>
-          <b>{shortDuration(cls.duration_minutes)}</b>
-        </div>
-        <div className="lv-tile">
-          <WeeksIcon />
+        <div>
           <span>Muddada</span>
           <b>{cls.weeks ? `${cls.weeks} toddobaad` : "Dhawaan"}</b>
+          <small>{shortDuration(cls.duration_minutes)} fasal kasta</small>
         </div>
       </div>
 
+      <div className="cp-buy">
+        <div className="cp-price">
+          <span>Qiimaha</span>
+          <b>{price}</b>
+        </div>
+        <div className="cp-seats">
+          <b className={full ? "cp-seats-full" : ""}>
+            {full ? "Kuraasta way buuxsantay" : `${seatsLeft} kursi ayaa haray`}
+          </b>
+          <i aria-hidden>
+            <em style={{ width: `${filled}%` }} />
+          </i>
+        </div>
+      </div>
+
+      <div ref={btnRef}>{mine ? <MineBox mine={mine} /> : button}</div>
+
+      {!mine && cls.registration_open && (
+        <div className={`cp-sticky ${btnVisible ? "" : "cp-sticky-on"}`} aria-hidden={btnVisible}>
+          <div>
+            <b>{price}</b>
+            <span>{full ? "Liiska sugitaanka" : `${seatsLeft} kursi ayaa haray`}</span>
+          </div>
+          {button}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Class page, below the first screen: what you'll learn and the class days. */
+function ClassMore({ cls }: { cls: LiveClass }) {
+  const points = learnPoints(cls.description);
+  return (
+    <div className="cp-more">
       {points.length > 0 && (
-        <div className="lv-learn">
-          <h3>Waxaad baran doontaa</h3>
-          <ul>
+        <section className="cp-box">
+          <h2>Waxaad baran doontaa</h2>
+          <ul className="cp-learn">
             {points.map((p, i) => (
               <li key={i}>
                 <CheckIcon />
@@ -333,46 +348,23 @@ function LiveClassDetail({
               </li>
             ))}
           </ul>
-        </div>
+        </section>
       )}
-
-      <div className="lv-meta">
-        <span>
-          <VideoIcon /> Google Meet, si toos ah
-        </span>
-        <span>
-          <ChatIcon />{" "}
-          {cls.price != null
-            ? cls.price > 0 ? `Qiimaha: ${formatPrice(cls.price, cls.currency)}` : "Bilaash"
-            : "Bilaash"}
-        </span>
-      </div>
-
-      <div className="lv-foot">
-        <div className="lv-seats">
-          <div className="lv-seats-text">
-            <b>{full ? "Kuraasta way buuxsantay" : `${seatsLeft} kursi ayaa haray`}</b>
-            <span>
-              {Math.min(taken, cls.seats)}/{cls.seats}
-            </span>
+      {cls.class_days.length > 0 && (
+        <section className="cp-box">
+          <h2>Maalmaha fasalka</h2>
+          <div className="cp-week">
+            {WEEK_ORDER.map((d) => (
+              <span key={d} className={cls.class_days.includes(d) ? "on" : ""}>
+                {DAY_SHORT[d]}
+              </span>
+            ))}
           </div>
-          <div className="lv-bar" aria-hidden>
-            <i style={{ width: `${filled}%` }} />
-          </div>
-        </div>
-        {cls.registration_open ? (
-          <button
-            type="button"
-            className={`lv-cta ${full ? "lv-cta-wait" : ""}`}
-            onClick={onRegister}
-          >
-            {full ? "Ku biir liiska sugitaanka" : "Is diiwaangeli"}
-          </button>
-        ) : (
-          <span className="lv-closed">Diiwaangelinta waa xiran tahay</span>
-        )}
-      </div>
-    </article>
+          <p className="muted">Fasal kasta wuxuu socdaa {shortDuration(cls.duration_minutes)}, si toos ah Google Meet.</p>
+        </section>
+      )}
+      <TeacherBox />
+    </div>
   );
 }
 
@@ -707,4 +699,10 @@ export function MyLiveSection() {
       ))}
     </section>
   );
+}
+
+function shortCountdown(cls: LiveClass): string | null {
+  const d = daysUntil(cls);
+  if (d === null || d < 0) return null;
+  return d > 1 ? `${d} maalmood kadib` : d === 1 ? "Berri" : "Maanta";
 }

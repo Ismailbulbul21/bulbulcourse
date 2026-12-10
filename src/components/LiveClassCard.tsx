@@ -35,7 +35,7 @@ function facts(cls: LiveClass, taken: number) {
     weeks: cls.weeks ? `${cls.weeks} toddobaad` : null,
     countdown:
       days === null ? null : days > 1 ? `${days} maalmood kadib` : days === 1 ? "Berri" : days === 0 ? "Maanta" : null,
-    price: cls.price == null ? "Dhawaan" : formatPrice(cls.price, cls.currency),
+    price: formatPrice(cls.price ?? 0, cls.currency),
     cta: !cls.registration_open ? "Waa xiran tahay" : seatsLeft === 0 ? "Liiska sugitaanka" : "Is diiwaangeli",
   };
 }
@@ -83,21 +83,23 @@ export default function LiveClassCard({ cls, taken, cover, onRegister }: CardPro
       <Link to={`/live/${cls.id}`} className="lc-cover-link" tabIndex={-1} aria-hidden>
         <Cover f={f} cover={cover}>
           <span className="lc5-date"><b>{f.day}</b>{f.month}</span>
-          <span className="lc5-live">Toos</span>
+          <span className="lc5-live">● Toos</span>
         </Cover>
       </Link>
       <div className="lc-body">
         <h3><Link to={`/live/${cls.id}`}>{f.title}</Link></h3>
-        <div className="lc5-rows">
-          <div><span>Maalmaha</span><b>{f.days}</b></div>
-          <div><span>Saacadda</span><b>{f.time}</b></div>
-          <div><span>Muddada</span><b>{f.weeks ?? "Dhawaan"}</b></div>
-          <div><span>Kuraasta</span><b>{f.seatsLeft} haray</b></div>
-        </div>
+        <p className="lc5-line">
+          {f.days} · {f.time}
+          {f.weeks ? ` · ${f.weeks}` : ""}
+        </p>
+        <p className={`lc5-seats ${f.full ? "lc5-seats-full" : ""}`}>
+          {f.full ? "Kuraasta way buuxsantay" : `${f.seatsLeft} kursi ayaa haray`}
+          {f.countdown ? ` · ${f.countdown}` : ""}
+        </p>
         <div className="lc5-foot">
           <span className="lc5-price">{f.price}</span>
+          <Button f={f} onRegister={onRegister} className="lc5-btn" />
         </div>
-        <Button f={f} onRegister={onRegister} className="lc5-btn" />
       </div>
     </article>
   );
