@@ -179,10 +179,11 @@ function ClassForm({ classId, initial }: { classId: string | null; initial: Live
       </label>
 
       <label>
-        Description <span className="bi-en">(what students will build and learn)</span>
+        What students will learn <span className="bi-en">(one point per line: each line becomes a ✓ bullet on the page)</span>
         <textarea
-          rows={4}
+          rows={6}
           maxLength={2000}
+          placeholder={"Sida loo dhiso app adigoo isticmaalaya AI\nSida app-ka loogu daro Google Play\n…"}
           value={v.description}
           onChange={(e) => set("description", e.target.value)}
         />

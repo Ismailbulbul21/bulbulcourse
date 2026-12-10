@@ -83,3 +83,53 @@ export function scheduleLine(c: LiveClass): string | null {
 export function whatsappChatUrl(phone: string): string {
   return `https://wa.me/${phone.replace(/[^0-9]/g, "")}`;
 }
+
+/** Short Somali day names, indexed 0 = Sunday … 6 = Saturday. */
+export const DAY_SHORT = ["Axd", "Isn", "Tal", "Arb", "Kha", "Jim", "Sab"];
+
+const MONTH_SHORT = ["Jan", "Feb", "Mar", "Abr", "May", "Jun", "Lul", "Ogo", "Seb", "Okt", "Nof", "Des"];
+
+/** { day: "15", month: "Des", year: "2026" } from "2026-12-15". */
+export function dateParts(date: string): { day: string; month: string; year: string } {
+  const [y, m, d] = date.split("-").map(Number);
+  return { day: String(d), month: MONTH_SHORT[m - 1], year: String(y) };
+}
+
+/** "15 Des" from "2026-12-15". */
+export function shortDate(date: string): string {
+  const p = dateParts(date);
+  return `${p.day} ${p.month}`;
+}
+
+/** Today's date in Somalia (UTC+3, no daylight saving) as yyyy-mm-dd. */
+function todayInSomalia(): string {
+  return new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+/** Countdown text for the start date, or null when there is no date. */
+export function startsIn(c: LiveClass): string | null {
+  if (!c.start_date) return null;
+  const days = Math.round(
+    (Date.parse(`${c.start_date}T00:00:00Z`) - Date.parse(`${todayInSomalia()}T00:00:00Z`)) /
+      86_400_000
+  );
+  if (days > 1) return `Wuxuu bilaabanayaa ${days} maalmood kadib`;
+  if (days === 1) return "Wuxuu bilaabanayaa berri";
+  if (days === 0) return "Wuxuu bilaabanayaa maanta";
+  return "Fasalku wuu bilaabmay";
+}
+
+/** The class description as a learn list: one bullet per non-empty line. */
+export function learnPoints(description: string): string[] {
+  return description
+    .split(/\r?\n/)
+    .map((l) => l.replace(/^\s*[-•*✓✔]\s*/, "").trim())
+    .filter(Boolean);
+}
+
+/** "1.5 saac" style length for the info tile. */
+export function shortDuration(minutes: number): string {
+  if (minutes < 60) return `${minutes} daqiiqo`;
+  const h = minutes / 60;
+  return `${Number.isInteger(h) ? h : h.toFixed(1)} saac`;
+}
