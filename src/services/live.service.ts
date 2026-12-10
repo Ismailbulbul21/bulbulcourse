@@ -108,24 +108,6 @@ export const LiveService = {
     if (error) throw toError(error);
   },
 
-  /** Cover image of the published course in the same category, used on live class cards. */
-  async courseCovers(): Promise<Partial<Record<"mobile" | "web", string>>> {
-    const { data, error } = await supabase
-      .from("courses")
-      .select("category, thumbnail_url")
-      .eq("status", "published")
-      .is("deleted_at", null)
-      .not("thumbnail_url", "is", null)
-      .abortSignal(queryTimeoutSignal());
-    if (error) throw toError(error);
-    const out: Partial<Record<"mobile" | "web", string>> = {};
-    for (const c of (data ?? []) as { category: string; thumbnail_url: string }[]) {
-      const key = c.category === "Mobile" ? "mobile" : c.category === "Web Development" ? "web" : null;
-      if (key && !out[key]) out[key] = c.thumbnail_url;
-    }
-    return out;
-  },
-
   // ── Admin ─────────────────────────────────────────────────────────
   async adminList(): Promise<LiveClass[]> {
     const { data, error } = await supabase

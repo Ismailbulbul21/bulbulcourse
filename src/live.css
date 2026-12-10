@@ -1,0 +1,26 @@
+/* Fasallo Toos ah: class tabs, sign-up sheet payment step, the student's seat, Admin Meet link. */
+.lv-tabs { display: flex; gap: .5rem; margin: 0 0 1.2rem; overflow-x: auto; }
+.lv-tabs button { flex: none; border: 2px solid var(--rd-line, #e3e4ee); background: #fff; color: var(--rd-ink); font: inherit; font-weight: 800; padding: .65rem 1.2rem; border-radius: 99px; cursor: pointer; }
+.lv-tabs button.on { background: var(--rd-ink); border-color: var(--rd-ink); color: #fff; }
+
+/* Sign-up sheet: log-in step, payment, the student's seat */
+.lv-login-link { display: block; margin-top: .8rem; text-align: center; font-weight: 700; color: var(--rd-body); background: none; border: 0; cursor: pointer; font: inherit; text-decoration: none; }
+.lv-done a.lv-cta { display: inline-flex; justify-content: center; text-decoration: none; }
+.lv-pay { margin-top: .4rem; padding: 1rem; border-radius: 16px; background: #f6f7fb; border: 1px solid #e6e8f0; }
+.lv-pay-label { display: block; font-weight: 800; font-size: .88rem; margin-bottom: .5rem; color: var(--rd-ink); }
+.lv-pay-channels { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-bottom: .8rem; }
+.lv-pay-channels button { border: 2px solid #dfe2ec; background: #fff; border-radius: 12px; padding: .65rem .3rem; font: inherit; font-weight: 800; cursor: pointer; color: var(--rd-ink); }
+.lv-pay-channels button.on { border-color: #111; background: #111; color: #fff; }
+.lv-pay-wait { margin: .3rem 0 0; padding: .8rem 1rem; border-radius: 12px; background: #fef3c7; color: #78350f; font-weight: 700; font-size: .92rem; }
+.lv-mine-bar { margin-top: 1.2rem; padding: 1.2rem; border-radius: 20px; background: #fff; border: 2px solid #111; }
+.lv-mine-bar .lv-done { padding: 0; }
+.lv-meet { margin-top: .6rem; }
+.lv-my { margin: 1.2rem 0 2rem; }
+.lv-my-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: .7rem; }
+.lv-my-row p { margin: .2rem 0 0; }
+
+/* Admin: Meet link */
+.lva-meet { margin: 1.5rem 0; }
+.lva-meet h2 { margin: 0 0 .3rem; }
+.lva-meet-row { display: flex; gap: .6rem; margin-top: .7rem; }
+.lva-meet-row input { flex: 1; min-width: 0; }

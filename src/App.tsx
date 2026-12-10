@@ -2,7 +2,7 @@ import { Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
 import { AdminRoute, ProtectedRoute } from "./components/ProtectedRoute";
 import Catalog from "./pages/Catalog";
-import Live, { LiveClassPage } from "./pages/Live";
+import Live, { LiveClassRedirect } from "./pages/Live";
 import CourseDetail from "./pages/CourseDetail";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
@@ -27,7 +27,7 @@ export default function App() {
         <Route index element={<Catalog />} />
         <Route path="course/:courseId" element={<CourseDetail />} />
         <Route path="live" element={<Live />} />
-        <Route path="live/:classId" element={<LiveClassPage />} />
+        <Route path="live/:classId" element={<LiveClassRedirect />} />
         <Route path="login" element={<Login />} />
         <Route path="signup" element={<Signup />} />
         <Route path="forgot-password" element={<ForgotPassword />} />

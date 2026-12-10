@@ -7,7 +7,6 @@ import Spinner from "../components/Spinner";
 import ErrorMessage from "../components/ErrorMessage";
 import Pagination from "../components/Pagination";
 import Faq from "../components/Faq";
-import { LiveRow } from "./Live";
 
 const SHOW_FILTERS_ABOVE = 4;
 
@@ -110,8 +109,6 @@ export default function Catalog() {
           </>
         )}
       </section>
-
-      <LiveRow />
 
       <section className="rd-section">
         <div className="rd-section-head">
