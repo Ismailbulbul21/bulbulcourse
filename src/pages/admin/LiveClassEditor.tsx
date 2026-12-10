@@ -29,6 +29,8 @@ const EMPTY: LiveClassInput = {
   duration_minutes: 90,
   weeks: null,
   seats: 20,
+  price: null,
+  currency: "USD",
   is_published: false,
   registration_open: true,
   sort_order: 0,
@@ -77,6 +79,7 @@ export default function LiveClassEditor() {
         initial={isNew ? EMPTY : toInput(classQuery.data!)}
       />
 
+      {!isNew && <MeetLinkBox classId={classId!} />}
       {!isNew && <Registrations cls={classQuery.data!} />}
     </div>
   );
@@ -165,6 +168,18 @@ function ClassForm({ classId, initial }: { classId: string | null; initial: Live
           />
         </label>
       </div>
+
+      <label>
+        Price (USD) <span className="bi-en">(whole class, paid online; leave empty for a free class)</span>
+        <input
+          type="number"
+          min={0}
+          step="0.01"
+          placeholder="50"
+          value={v.price ?? ""}
+          onChange={(e) => set("price", e.target.value === "" ? null : Math.max(0, Number(e.target.value)))}
+        />
+      </label>
 
       <label>
         Title
@@ -459,6 +474,13 @@ function RegistrationRow({
       <p className="lva-reg-info">
         {LEVEL_LABEL[r.level]} · Prefers: {TIME_LABEL[r.preferred_time]}
       </p>
+      {r.amount != null && (
+        <p className="lva-reg-info">
+          {r.status === "pending" ? "⏳ Payment waiting on phone" : "💳 Paid online"}: ${Number(r.amount).toFixed(2)}
+          {r.payment_channel ? ` · ${r.payment_channel}` : ""}
+          {r.payment_reference ? ` · ref ${r.payment_reference}` : ""}
+        </p>
+      )}
       <div className="lva-reg-actions">
         <a
           className="btn btn-sm lva-wa"
@@ -504,5 +526,50 @@ function RegistrationRow({
         }}
       />
     </div>
+  );
+}
+
+/** Google Meet link: shown only to students who have a seat. */
+function MeetLinkBox({ classId }: { classId: string }) {
+  const queryClient = useQueryClient();
+  const linkQuery = useQuery({
+    queryKey: ["admin-live-meet", classId],
+    queryFn: () => LiveService.meetLink(classId),
+  });
+  const [link, setLink] = useState<string | null>(null);
+  const value = link ?? linkQuery.data ?? "";
+  const save = useMutation({
+    mutationFn: () => LiveService.setMeetLink(classId, value),
+    onSuccess: () => {
+      setLink(null);
+      void queryClient.invalidateQueries({ queryKey: ["admin-live-meet", classId] });
+    },
+  });
+  const valid = value.trim() === "" || /^https:\/\/\S+$/.test(value.trim());
+
+  return (
+    <section className="card lva-meet">
+      <h2>Google Meet link</h2>
+      <p className="muted">Only students with a seat (paid, or a free class) see it, on the class page and their Dashboard.</p>
+      <div className="lva-meet-row">
+        <input
+          type="url"
+          placeholder="https://meet.google.com/abc-defg-hij"
+          value={value}
+          disabled={linkQuery.isPending}
+          onChange={(e) => setLink(e.target.value)}
+        />
+        <button
+          type="button"
+          className="btn btn-primary"
+          disabled={!valid || link === null || save.isPending}
+          onClick={() => save.mutate()}
+        >
+          {save.isPending ? "Saving…" : link === null && linkQuery.data ? "Saved ✓" : "Save link"}
+        </button>
+      </div>
+      {!valid && <div className="error-box">The link must start with https://</div>}
+      {save.isError && <div className="error-box">{(save.error as Error).message}</div>}
+    </section>
   );
 }

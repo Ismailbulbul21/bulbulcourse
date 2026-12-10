@@ -1,0 +1,64 @@
+/* Live class card (components/LiveClassCard.tsx), "Fudud" design. */
+.lc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 380px)); gap: 1.4rem; }
+.lc { --c: 109 74 255; display: flex; flex-direction: column; overflow: hidden; border-radius: 24px; transition: transform .2s ease, box-shadow .2s ease; }
+.lc:hover { transform: translateY(-4px); }
+.lc-ico { width: 17px; height: 17px; flex: none; }
+.lc-cover { position: relative; }
+.lc-cover-link { display: block; }
+.rd .lc h3 a { color: inherit; text-decoration: none; }
+.rd .lc h3 a:hover { text-decoration: underline; }
+.lc-cover img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; background: #eef0f7; }
+.lc-cover-fallback { display: grid; place-items: center; aspect-ratio: 16 / 10; color: #fff; font-weight: 800; font-size: 1.4rem; background: rgb(var(--c)); }
+.lc-body { display: flex; flex-direction: column; gap: .55rem; padding: 1.2rem 1.3rem 1.3rem; flex: 1; }
+.rd .lc h3 { font-family: "Sora", "Plus Jakarta Sans", sans-serif; font-size: 1.22rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; margin: .1rem 0 0; }
+.lc-btn { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; border: 0; cursor: pointer; font: inherit; font-weight: 800; font-size: .98rem; padding: .8rem 1.15rem; border-radius: 14px; white-space: nowrap; transition: transform .15s ease, filter .15s ease; }
+.lc-btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.07); }
+.lc-btn:disabled { opacity: .55; cursor: not-allowed; }
+.lc-btn-wait { background: #f59e0b !important; color: #1f1300 !important; }
+
+/* 5 · Fudud */
+.lc5 { background: #fff; border: 2px solid #111; border-radius: 18px; }
+.lc5:hover { box-shadow: 6px 6px 0 #111; }
+.lc5 .lc-cover { border-bottom: 2px solid #111; }
+.lc5-date { position: absolute; left: 12px; bottom: 12px; display: flex; flex-direction: column; align-items: center; padding: .35rem .7rem .45rem; border-radius: 12px; background: #111; color: #fff; font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; line-height: 1.1; }
+.lc5-date b { font-family: "Sora", sans-serif; font-size: 1.6rem; letter-spacing: 0; }
+.lc5-live { position: absolute; top: 12px; right: 12px; font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #166534; background: #dcfce7; padding: .28rem .65rem; border-radius: 99px; }
+.rd .lc5 h3 { color: #111; font-size: 1.3rem; }
+.lc5-rows div { display: flex; justify-content: space-between; padding: .45rem 0; border-bottom: 1px solid #eee; font-size: .88rem; }
+.lc5-rows span { color: #666; }
+.lc5-rows b { color: #111; }
+.lc5-foot { margin-top: auto; padding-top: .5rem; }
+.lc5-price { font-family: "Sora", sans-serif; font-size: 1.7rem; font-weight: 800; color: #111; }
+.lc5-btn { width: 100%; color: #fff; background: #111; border-radius: 99px; padding: .9rem; }
+
+@media (max-width: 600px) {
+  .lc-grid { grid-template-columns: 1fr; }
+      }
+
+/* Home row and class page */
+.lv-row-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.lv-row-head a { font-weight: 800; color: var(--rd-ink); text-decoration: none; }
+.lv-back { display: inline-block; margin-bottom: 1rem; font-weight: 700; color: var(--rd-body); text-decoration: none; }
+.lv-page-cover { display: block; width: 100%; max-height: 360px; object-fit: cover; object-position: top; border-radius: 24px; margin-bottom: 1.2rem; }
+
+/* Sign-up sheet: log-in step, payment, the student's seat */
+.lv-login-link { display: block; margin-top: .8rem; text-align: center; font-weight: 700; color: var(--rd-body); background: none; border: 0; cursor: pointer; font: inherit; text-decoration: none; }
+.lv-done a.lv-cta { display: inline-flex; justify-content: center; text-decoration: none; }
+.lv-pay { margin-top: .4rem; padding: 1rem; border-radius: 16px; background: #f6f7fb; border: 1px solid #e6e8f0; }
+.lv-pay-label { display: block; font-weight: 800; font-size: .88rem; margin-bottom: .5rem; color: var(--rd-ink); }
+.lv-pay-channels { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-bottom: .8rem; }
+.lv-pay-channels button { border: 2px solid #dfe2ec; background: #fff; border-radius: 12px; padding: .65rem .3rem; font: inherit; font-weight: 800; cursor: pointer; color: var(--rd-ink); }
+.lv-pay-channels button.on { border-color: #111; background: #111; color: #fff; }
+.lv-pay-wait { margin: .3rem 0 0; padding: .8rem 1rem; border-radius: 12px; background: #fef3c7; color: #78350f; font-weight: 700; font-size: .92rem; }
+.lv-mine-bar { margin-bottom: 1.2rem; padding: 1.2rem; border-radius: 20px; background: #fff; border: 2px solid #111; }
+.lv-mine-bar .lv-done { padding: 0; }
+.lv-meet { margin-top: .6rem; }
+.lv-my { margin: 1.2rem 0 2rem; }
+.lv-my-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: .7rem; }
+.lv-my-row p { margin: .2rem 0 0; }
+
+/* Admin: Meet link */
+.lva-meet { margin: 1.5rem 0; }
+.lva-meet h2 { margin: 0 0 .3rem; }
+.lva-meet-row { display: flex; gap: .6rem; margin-top: .7rem; }
+.lva-meet-row input { flex: 1; min-width: 0; }

@@ -6,6 +6,7 @@ import { ProgressService } from "../services/progress.service";
 import { WhatsAppService } from "../services/whatsapp.service";
 import { useAuthStore } from "../stores/authStore";
 import Spinner from "../components/Spinner";
+import { MyLiveSection } from "./Live";
 import ErrorMessage from "../components/ErrorMessage";
 
 export default function Dashboard() {
@@ -58,6 +59,8 @@ export default function Dashboard() {
   return (
     <div className="page">
       <h1>Welcome{profile?.full_name ? `, ${profile.full_name.split(" ")[0]}` : ""} 👋</h1>
+
+      <MyLiveSection />
 
       {purchases.length === 0 ? (
         <div className="empty-state">

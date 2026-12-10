@@ -1,19 +1,29 @@
 import { supabase, queryTimeoutSignal, toError } from "../lib/supabase";
+import { invokeFunction } from "../lib/functions";
 import type {
   LiveClass,
   LiveLevel,
   LivePreferredTime,
   LiveRegistration,
+  LiveRegistrationStatus,
+  PaymentChannel,
 } from "../types/db";
 
 export type LiveClassInput = Omit<LiveClass, "id" | "created_at" | "updated_at">;
 
 export interface RegistrationInput {
-  name: string;
+  /** WhatsApp number. */
   phone: string;
-  city: string;
   level: LiveLevel;
   preferred_time: LivePreferredTime;
+}
+
+/** The logged-in student's place in a class; meet_link only once they have a seat. */
+export interface MyLiveClass {
+  class_id: string;
+  on_waitlist: boolean;
+  status: LiveRegistrationStatus;
+  meet_link: string | null;
 }
 
 export const LiveService = {
@@ -42,17 +52,78 @@ export const LiveService = {
   },
 
   /** Returns "registered", or "waitlist" when the seats were already taken. */
+  /** Free class or waiting list (logged-in students only). */
   async register(classId: string, input: RegistrationInput): Promise<"registered" | "waitlist"> {
     const { data, error } = await supabase.rpc("register_for_live_class", {
       p_class_id: classId,
-      p_name: input.name,
       p_phone: input.phone,
-      p_city: input.city,
       p_level: input.level,
       p_preferred_time: input.preferred_time,
     });
     if (error) throw toError(error);
     return data as "registered" | "waitlist";
+  },
+
+  /**
+   * Paid class: the pay-live-class edge function holds the seat, charges
+   * the wallet and confirms the seat. Resolves when the student approves or
+   * rejects the charge on their phone; "full" means offer the waiting list.
+   */
+  pay(
+    classId: string,
+    input: RegistrationInput,
+    channel: PaymentChannel,
+    walletPhone: string
+  ): Promise<{ status: "paid" | "full"; reference?: string }> {
+    return invokeFunction("pay-live-class", {
+      class_id: classId,
+      whatsapp: input.phone,
+      level: input.level,
+      preferred_time: input.preferred_time,
+      payment_channel: channel,
+      wallet_phone: walletPhone,
+    });
+  },
+
+  async myClasses(): Promise<MyLiveClass[]> {
+    const { data, error } = await supabase.rpc("my_live_classes").abortSignal(queryTimeoutSignal());
+    if (error) throw toError(error);
+    return (data ?? []) as MyLiveClass[];
+  },
+
+  // ── Meet link (admin) ──
+  async meetLink(classId: string): Promise<string> {
+    const { data, error } = await supabase
+      .from("live_class_links")
+      .select("meet_link")
+      .eq("class_id", classId)
+      .maybeSingle();
+    if (error) throw toError(error);
+    return (data?.meet_link as string | undefined) ?? "";
+  },
+  async setMeetLink(classId: string, link: string): Promise<void> {
+    const { error } = await supabase
+      .from("live_class_links")
+      .upsert({ class_id: classId, meet_link: link.trim(), updated_at: new Date().toISOString() });
+    if (error) throw toError(error);
+  },
+
+  /** Cover image of the published course in the same category, used on live class cards. */
+  async courseCovers(): Promise<Partial<Record<"mobile" | "web", string>>> {
+    const { data, error } = await supabase
+      .from("courses")
+      .select("category, thumbnail_url")
+      .eq("status", "published")
+      .is("deleted_at", null)
+      .not("thumbnail_url", "is", null)
+      .abortSignal(queryTimeoutSignal());
+    if (error) throw toError(error);
+    const out: Partial<Record<"mobile" | "web", string>> = {};
+    for (const c of (data ?? []) as { category: string; thumbnail_url: string }[]) {
+      const key = c.category === "Mobile" ? "mobile" : c.category === "Web Development" ? "web" : null;
+      if (key && !out[key]) out[key] = c.thumbnail_url;
+    }
+    return out;
   },
 
   // ── Admin ─────────────────────────────────────────────────────────

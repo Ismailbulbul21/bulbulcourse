@@ -36,6 +36,7 @@ export const TIME_LABEL: Record<LivePreferredTime, string> = {
 };
 
 export const STATUS_LABEL: Record<LiveRegistrationStatus, string> = {
+  pending: "Lacag sugaya",
   new: "Cusub",
   contacted: "La la xiriiray",
   paid: "Lacag bixiyay",
@@ -132,4 +133,25 @@ export function shortDuration(minutes: number): string {
   if (minutes < 60) return `${minutes} daqiiqo`;
   const h = minutes / 60;
   return `${Number.isInteger(h) ? h : h.toFixed(1)} saac`;
+}
+
+/** Whole days from today (Somalia time) to the start date; null without a date. */
+export function daysUntil(c: LiveClass): number | null {
+  if (!c.start_date) return null;
+  return Math.round(
+    (Date.parse(`${c.start_date}T00:00:00Z`) - Date.parse(`${todayInSomalia()}T00:00:00Z`)) /
+      86_400_000
+  );
+}
+
+/** "Sab – Arb" when the days run in a row, otherwise "Sab, Isn, Arb". */
+export function dayRange(days: number[]): string {
+  const ordered = WEEK_ORDER.filter((d) => days.includes(d));
+  if (ordered.length === 0) return "";
+  const idx = ordered.map((d) => WEEK_ORDER.indexOf(d));
+  const consecutive = idx.every((v, i) => i === 0 || v === idx[i - 1] + 1);
+  if (consecutive && ordered.length > 2) {
+    return `${DAY_SHORT[ordered[0]]} – ${DAY_SHORT[ordered[ordered.length - 1]]}`;
+  }
+  return ordered.map((d) => DAY_SHORT[d]).join(", ");
 }

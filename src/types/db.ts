@@ -143,7 +143,8 @@ export interface SyllabusModule {
 export type LiveCategory = "mobile" | "web";
 export type LiveLevel = "beginner" | "some" | "experienced";
 export type LivePreferredTime = "morning" | "afternoon" | "evening" | "any";
-export type LiveRegistrationStatus = "new" | "contacted" | "paid" | "cancelled";
+/** pending = a payment waiting on the student's phone (holds the seat for 10 minutes). */
+export type LiveRegistrationStatus = "pending" | "new" | "contacted" | "paid" | "cancelled";
 
 export interface LiveClass {
   id: string;
@@ -159,6 +160,9 @@ export interface LiveClass {
   duration_minutes: number;
   weeks: number | null;
   seats: number;
+  /** Price of the whole class, or null while not set. */
+  price: number | null;
+  currency: string;
   is_published: boolean;
   registration_open: boolean;
   sort_order: number;
@@ -172,12 +176,18 @@ export interface LiveRegistration {
   name: string;
   /** Digits only, with the country code (e.g. 252611234567). */
   phone: string;
-  city: string;
+  city: string | null;
   level: LiveLevel;
   preferred_time: LivePreferredTime;
   on_waitlist: boolean;
   status: LiveRegistrationStatus;
   admin_note: string;
+  /** Student account (null for sign-ups from before log-in was required). */
+  user_id: string | null;
+  amount: number | null;
+  currency: string | null;
+  payment_channel: PaymentChannel | null;
+  payment_reference: string | null;
   created_at: string;
   updated_at: string;
 }
