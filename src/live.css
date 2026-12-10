@@ -24,3 +24,39 @@
 .lva-meet h2 { margin: 0 0 .3rem; }
 .lva-meet-row { display: flex; gap: .6rem; margin-top: .7rem; }
 .lva-meet-row input { flex: 1; min-width: 0; }
+
+/* Class view top: live label, title, start date, the big green button */
+.lv-live { display: inline-flex; align-items: center; font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #fff; background: #dc2626; border-radius: 99px; padding: .25rem .7rem; }
+.rd .lv-card h1 { font-family: "Sora", "Plus Jakarta Sans", sans-serif; font-size: clamp(1.45rem, 3.4vw, 2.2rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.12; color: var(--rd-ink); margin: .5rem 0 .35rem; }
+.lv-when { margin: 0; font-size: 1.02rem; font-weight: 800; color: #b45309; }
+.lv-action { display: flex; flex-direction: column; gap: .8rem; }
+.lv-go { display: flex; width: 100%; align-items: center; justify-content: center; gap: .6rem; border: 0; cursor: pointer; font: inherit; font-size: 1.25rem; font-weight: 800; color: #fff; padding: 1.15rem 1.4rem; border-radius: 18px; background: linear-gradient(135deg, #16a34a, #22c55e); box-shadow: 0 0 0 5px rgba(34,197,94,.18), 0 18px 34px -14px rgba(22,163,74,.85); transition: transform .15s ease, box-shadow .15s ease; }
+.lv-go:hover { transform: translateY(-2px); box-shadow: 0 0 0 6px rgba(34,197,94,.22), 0 22px 40px -14px rgba(22,163,74,.9); }
+.lv-go span { font-size: 1.4rem; transition: transform .15s ease; }
+.lv-go:hover span { transform: translateX(4px); }
+.lv-go-wait { background: #f59e0b; color: #1f1300; box-shadow: 0 16px 30px -14px #f59e0b; }
+.lv-action .lv-mine-bar { margin-top: 0; }
+.lv-sticky { display: none; }
+
+@media (max-width: 700px) {
+  .lv-card { padding: 1.1rem; gap: 1rem; }
+  .lv-go { font-size: 1.12rem; padding: 1.05rem 1rem; }
+  .lv-when { font-size: .95rem; }
+  .lv-sticky { display: flex; align-items: center; gap: .8rem; position: fixed; z-index: 800; left: 0; right: 0; bottom: 0; padding: .7rem .9rem calc(.8rem + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--rd-line, #e3e4ee); box-shadow: 0 -10px 24px -16px rgba(0,0,0,.4); transform: translateY(110%); transition: transform .2s ease; }
+  .lv-sticky-on { transform: none; }
+  .lv-sticky > div { flex: 1; min-width: 0; line-height: 1.2; }
+  .lv-sticky > div b { display: block; font-family: "Sora", sans-serif; font-size: 1.1rem; color: var(--rd-ink); }
+  .lv-sticky > div span { font-size: .76rem; color: var(--rd-muted, #666); }
+  .lv-sticky .lv-go { width: auto; flex: none; font-size: .98rem; padding: .85rem 1rem; border-radius: 14px; box-shadow: none; }
+  .lv-sticky .lv-go span { font-size: 1.1rem; }
+  .lv .lv-teacher { margin-bottom: 4.5rem; }
+  .lv-card .lv-tiles { gap: .45rem; }
+  .lv-card .lv-tile { display: grid; grid-template-columns: auto 1fr; column-gap: .5rem; align-items: center; padding: .55rem .65rem; border-radius: 12px; }
+  .lv-card .lv-tile svg { grid-row: span 3; width: 18px; height: 18px; margin: 0; }
+  .lv-card .lv-tile span { font-size: .7rem; }
+  .lv-card .lv-tile b { font-size: .92rem; }
+  .lv-card .lv-tile small { font-size: .66rem; }
+  .lv-card .lv-date { width: 70px; }
+  .lv-card .lv-date-day { font-size: 1.7rem; padding: .4rem 0 .1rem; }
+  .lv-card .lv-date-year { padding-bottom: .4rem; }
+}

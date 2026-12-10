@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { LiveService, type MyLiveClass, type RegistrationInput } from "../services/live.service";
@@ -19,7 +19,7 @@ import {
   learnPoints,
   shortDate,
   shortDuration,
-  startsIn,
+  daysUntil,
 } from "../lib/live";
 import type { LiveClass, LiveLevel, LivePreferredTime, PaymentChannel } from "../types/db";
 
@@ -72,23 +72,13 @@ export default function Live() {
 
   return (
     <div className="rd lv">
-      <header className="lv-head">
-        <span className="lv-eyebrow">
-          <i /> Toos · Google Meet
-        </span>
-        <h1>Fasallo Toos ah</h1>
-        <p>
-          Si toos ah iiga baro Google Meet, koox yar oo arday ah. Qabso kursigaaga, kadibna
-          linkiga fasalka halkan ayaad ka heli doontaa.
-        </p>
-      </header>
-
       {classesQuery.isPending ? (
         <Spinner label="Fasallada ayaa la soo saarayaa…" />
       ) : classesQuery.isError ? (
         <ErrorMessage error={classesQuery.error} onRetry={() => classesQuery.refetch()} />
       ) : !cls ? (
         <div className="empty-state">
+          <h1>Fasallo Toos ah</h1>
           <h3>Fasallo cusub ayaa dhawaan furmaya</h3>
           <p>Dib u soo eeg wax yar kadib.</p>
         </div>
@@ -200,9 +190,36 @@ function LiveClassDetail({
   const seatsLeft = Math.max(0, cls.seats - taken);
   const full = seatsLeft === 0;
   const filled = Math.min(100, Math.round((Math.min(taken, cls.seats) / cls.seats) * 100));
-  const countdown = startsIn(cls);
   const points = learnPoints(cls.description);
   const date = cls.start_date ? dateParts(cls.start_date) : null;
+  const when = whenLine(cls);
+  const hasPrice = (cls.price ?? 0) > 0;
+  const price = hasPrice ? formatPrice(cls.price!, cls.currency) : "Bilaash";
+  const label = full
+    ? "Ku biir liiska sugitaanka"
+    : hasPrice
+      ? `Is diiwaangeli · ${price}`
+      : "Is diiwaangeli bilaash";
+
+  // On phones a bar with the button sticks to the bottom once the big button scrolls away.
+  const actionRef = useRef<HTMLDivElement>(null);
+  const [actionVisible, setActionVisible] = useState(true);
+  useEffect(() => {
+    const el = actionRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setActionVisible(e.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  const button = cls.registration_open ? (
+    <button type="button" className={`lv-go ${full ? "lv-go-wait" : ""}`} onClick={onRegister}>
+      {label}
+      <span aria-hidden>→</span>
+    </button>
+  ) : (
+    <span className="lv-closed">Diiwaangelinta waa xiran tahay</span>
+  );
 
   return (
     <article className={`lv-card lv-${cls.category}`}>
@@ -224,10 +241,32 @@ function LiveClassDetail({
         </div>
         <div className="lv-title">
           <div className="lv-tags">
+            <span className="lv-live">● Fasal toos ah</span>
             <span className="lv-tag">{CATEGORY_LABEL[cls.category]}</span>
-            {countdown && <span className="lv-countdown">{countdown}</span>}
           </div>
-          <h2>{cls.title.replace(/\s+/g, " ")}</h2>
+          <h1>{cls.title.replace(/\s+/g, " ")}</h1>
+          {when && <p className="lv-when">{when}</p>}
+        </div>
+      </div>
+
+      <div className="lv-action" ref={actionRef}>
+        {mine ? (
+          <div className="lv-mine-bar">
+            <MineBox mine={mine} />
+          </div>
+        ) : (
+          button
+        )}
+        <div className="lv-seats">
+          <div className="lv-seats-text">
+            <b>{full ? "Kuraasta way buuxsantay" : `${seatsLeft} kursi ayaa haray`}</b>
+            <span>
+              {Math.min(taken, cls.seats)}/{cls.seats}
+            </span>
+          </div>
+          <div className="lv-bar" aria-hidden>
+            <i style={{ width: `${filled}%` }} />
+          </div>
         </div>
       </div>
 
@@ -285,43 +324,17 @@ function LiveClassDetail({
         </span>
         <span>
           <ChatIcon />{" "}
-          {cls.price != null
-            ? cls.price > 0 ? `Qiimaha: ${formatPrice(cls.price, cls.currency)}` : "Bilaash"
-            : "Bilaash"}
+          {hasPrice ? `Qiimaha: ${price}` : "Bilaash"}
         </span>
       </div>
 
-      <div className="lv-foot">
-        <div className="lv-seats">
-          <div className="lv-seats-text">
-            <b>{full ? "Kuraasta way buuxsantay" : `${seatsLeft} kursi ayaa haray`}</b>
-            <span>
-              {Math.min(taken, cls.seats)}/{cls.seats}
-            </span>
+      {!mine && cls.registration_open && (
+        <div className={`lv-sticky ${actionVisible ? "" : "lv-sticky-on"}`} aria-hidden={actionVisible}>
+          <div>
+            <b>{price}</b>
+            <span>{full ? "Liiska sugitaanka" : `${seatsLeft} kursi ayaa haray`}</span>
           </div>
-          <div className="lv-bar" aria-hidden>
-            <i style={{ width: `${filled}%` }} />
-          </div>
-        </div>
-        {mine ? null : cls.registration_open ? (
-          <button
-            type="button"
-            className={`lv-cta ${full ? "lv-cta-wait" : ""}`}
-            onClick={onRegister}
-          >
-            {full
-              ? "Ku biir liiska sugitaanka"
-              : (cls.price ?? 0) > 0
-                ? `Is diiwaangeli · ${formatPrice(cls.price!, cls.currency)}`
-                : "Is diiwaangeli bilaash"}
-          </button>
-        ) : (
-          <span className="lv-closed">Diiwaangelinta waa xiran tahay</span>
-        )}
-      </div>
-      {mine && (
-        <div className="lv-mine-bar">
-          <MineBox mine={mine} />
+          {button}
         </div>
       )}
     </article>
@@ -659,4 +672,13 @@ export function MyLiveSection() {
       ))}
     </section>
   );
+}
+
+/** "Wuxuu bilaabanayaa 15 Des · 5 maalmood kadib" (or "Wuu socdaa" once started). */
+function whenLine(cls: LiveClass): string | null {
+  if (!cls.start_date) return "Taariikhda bilowga dhawaan ayaa la sheegi doonaa";
+  const d = daysUntil(cls);
+  if (d !== null && d < 0) return `Wuxuu bilaabmay ${shortDate(cls.start_date)} · wuu socdaa`;
+  const left = d === null ? "" : d > 1 ? ` · ${d} maalmood kadib` : d === 1 ? " · Berri" : " · Maanta";
+  return `Wuxuu bilaabanayaa ${shortDate(cls.start_date)}${left}`;
 }
