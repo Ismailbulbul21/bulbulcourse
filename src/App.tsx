@@ -2,6 +2,7 @@ import { Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
 import { AdminRoute, ProtectedRoute } from "./components/ProtectedRoute";
 import Catalog from "./pages/Catalog";
+import Live from "./pages/Live";
 import CourseDetail from "./pages/CourseDetail";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
@@ -15,7 +16,8 @@ import AdminCourses from "./pages/admin/AdminCourses";
 import CourseCreate from "./pages/admin/CourseCreate";
 import CourseEditor from "./pages/admin/CourseEditor";
 import LessonEditor from "./pages/admin/LessonEditor";
-import About from "./pages/About";
+import AdminLive from "./pages/admin/AdminLive";
+import LiveClassEditor from "./pages/admin/LiveClassEditor";
 import NotFound from "./pages/NotFound";
 
 export default function App() {
@@ -24,11 +26,11 @@ export default function App() {
       <Route element={<Layout />}>
         <Route index element={<Catalog />} />
         <Route path="course/:courseId" element={<CourseDetail />} />
+        <Route path="live" element={<Live />} />
         <Route path="login" element={<Login />} />
         <Route path="signup" element={<Signup />} />
         <Route path="forgot-password" element={<ForgotPassword />} />
         <Route path="reset-password" element={<ResetPassword />} />
-        <Route path="about" element={<About />} />
 
         <Route element={<ProtectedRoute />}>
           <Route path="dashboard" element={<Dashboard />} />
@@ -45,6 +47,8 @@ export default function App() {
             path="admin/courses/:courseId/lessons/:lessonId"
             element={<LessonEditor />}
           />
+          <Route path="admin/live" element={<AdminLive />} />
+          <Route path="admin/live/:classId" element={<LiveClassEditor />} />
         </Route>
 
         <Route path="*" element={<NotFound />} />

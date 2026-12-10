@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { CourseService } from "../services/courses.service";
 import CourseCard from "../components/CourseCard";
 import Spinner from "../components/Spinner";
@@ -10,12 +10,6 @@ import Faq from "../components/Faq";
 
 const SHOW_FILTERS_ABOVE = 4;
 
-const APPS = [
-  { name: "Qorsheyn", icon: "/apps/qorsheyn.png" },
-  { name: "JirDhis", icon: "/apps/jirdhis.png" },
-  { name: "Baro-Ai", icon: "/apps/baro-ai.png" },
-  { name: "Socod", icon: "/apps/socod.png" },
-];
 
 export default function Catalog() {
   const [params, setParams] = useSearchParams();
@@ -125,18 +119,6 @@ export default function Catalog() {
           <div className="rd-step"><b>2</b><h3>Ku bixi taleefankaaga</h3><p>EVC Plus, ZAAD ama Sahal. Koorsada isla markiiba waa laguu furayaa.</p></div>
           <div className="rd-step"><b>3</b><h3>Baro weligaa</h3><p>Daawo goor kasta, meeshii aad ka joogsatayna ka sii wad.</p></div>
         </div>
-      </section>
-
-      <section className="rd-section">
-        <Link to="/about" className="rd-maker">
-          <div className="rd-maker-icons">
-            {APPS.map((a) => <img key={a.name} src={a.icon} alt={a.name} width={52} height={52} loading="lazy" />)}
-          </div>
-          <div>
-            <h3>Wuxuu ku barayaa qof dhab ahaan apps dhisay</h3>
-            <p>Qorsheyn, JirDhis, Baro-Ai, Socod iyo kuwo kale ayaa ku jira Google Play. Fiiri apps-ka →</p>
-          </div>
-        </Link>
       </section>
 
       <section className="rd-section">

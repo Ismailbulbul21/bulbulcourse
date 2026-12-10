@@ -138,3 +138,46 @@ export interface SyllabusModule {
   sort_order: number;
   lessons: SyllabusLesson[];
 }
+
+// ── Fasallo Toos ah (live group classes) ───────────────────────────
+export type LiveCategory = "mobile" | "web";
+export type LiveLevel = "beginner" | "some" | "experienced";
+export type LivePreferredTime = "morning" | "afternoon" | "evening" | "any";
+export type LiveRegistrationStatus = "new" | "contacted" | "paid" | "cancelled";
+
+export interface LiveClass {
+  id: string;
+  category: LiveCategory;
+  title: string;
+  description: string;
+  /** yyyy-mm-dd, or null while the date is not decided. */
+  start_date: string | null;
+  /** 0 = Sunday (Axad) … 6 = Saturday (Sabti). */
+  class_days: number[];
+  /** hh:mm:ss in Somalia time, or null while not decided. */
+  start_time: string | null;
+  duration_minutes: number;
+  weeks: number | null;
+  seats: number;
+  is_published: boolean;
+  registration_open: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface LiveRegistration {
+  id: string;
+  class_id: string;
+  name: string;
+  /** Digits only, with the country code (e.g. 252611234567). */
+  phone: string;
+  city: string;
+  level: LiveLevel;
+  preferred_time: LivePreferredTime;
+  on_waitlist: boolean;
+  status: LiveRegistrationStatus;
+  admin_note: string;
+  created_at: string;
+  updated_at: string;
+}

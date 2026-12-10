@@ -61,9 +61,14 @@ export default function AdminCourses() {
           <p className="wizard-step">Creator Studio</p>
           <h1>My Courses</h1>
         </div>
-        <Link to="/admin/courses/new" className="btn btn-primary btn-lg">
-          + Create Course
-        </Link>
+        <div className="lva-hero-actions">
+          <Link to="/admin/live" className="btn btn-secondary btn-lg">
+            🎥 Fasallo Toos ah
+          </Link>
+          <Link to="/admin/courses/new" className="btn btn-primary btn-lg">
+            + Create Course
+          </Link>
+        </div>
       </div>
 
       {/* Business metrics — admin only (RLS-gated RPC) */}
