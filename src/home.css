@@ -25,7 +25,7 @@
 .hh-3 { padding-bottom: .9rem; border-bottom: 1px solid var(--rd-line); }
 .hp .d3-head { margin: 0 0 -.4rem; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--rd-muted); }
 .d3-list { display: flex; flex-direction: column; gap: .9rem; }
-.d3-row { display: grid; grid-template-columns: 260px 1fr; gap: 1.3rem; align-items: center; padding: .9rem; background: #fff; border: 1px solid var(--rd-line); border-left: 6px solid rgb(var(--c)); border-radius: 20px; }
+.d3-row { display: grid; grid-template-columns: 220px 1fr; gap: 1.3rem; align-items: center; padding: .9rem; background: #fff; border: 1px solid var(--rd-line); border-left: 6px solid rgb(var(--c)); border-radius: 20px; }
 .d3-media { position: relative; display: block; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: #0b1028; }
 .d3-img, .d3-img > * { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .d3-media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(8, 6, 30, .75), transparent 45%); pointer-events: none; }
@@ -78,4 +78,17 @@
   .d3-open, .d3-preview { padding: .7rem .9rem; font-size: .88rem; }
 
 
+}
+
+/* Short top: one small title line + one small line of points, so the courses show first */
+.hp { gap: 1rem; }
+.hp .hh h1 { font-size: clamp(1.2rem, 2.6vw, 1.75rem); max-width: none; letter-spacing: -0.025em; line-height: 1.2; }
+.hh ul { margin-top: .4rem; gap: .2rem .75rem; }
+.hh li { font-size: .82rem; font-weight: 700; color: var(--rd-muted); }
+.hh li svg { width: 14px; height: 14px; }
+.hh-3 { padding-bottom: 0; border-bottom: 0; }
+@media (max-width: 700px) {
+  .hp { gap: .8rem; }
+  .hh li { font-size: .75rem; }
+  .hh ul { gap: .15rem .6rem; }
 }

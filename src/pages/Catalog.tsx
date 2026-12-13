@@ -207,7 +207,6 @@ export default function Catalog() {
   const { coursesQuery, courses, live } = useHomeData();
   return (
     <Shell variant="3" coursesQuery={coursesQuery} live={live}>
-      <h2 className="d3-head">Labada koorso</h2>
       <div className="d3-list">
         {courses.map((hc, i) => (
           <article key={hc.course.id} className="d3-row" style={{ "--c": color(hc.course) } as CSSProperties}>
