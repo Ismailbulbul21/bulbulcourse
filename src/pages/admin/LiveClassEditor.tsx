@@ -113,13 +113,17 @@ function ClassForm({ classId, initial }: { classId: string | null; initial: Live
         start_date: v.start_date || null,
         start_time: v.start_time || null,
       };
-      if (classId) {
-        await LiveService.update(classId, payload);
-        return classId;
+      const row = classId ? await LiveService.update(classId, payload) : await LiveService.create(payload);
+      if (classId && Number(row.price ?? 0) !== Number(payload.price ?? 0)) {
+        throw new Error(`Not saved: the price is still ${row.price ?? "empty"}. Please try again.`);
       }
-      return (await LiveService.create(payload)).id;
+      return row;
     },
-    onSuccess: (id) => {
+    onSuccess: (row) => {
+      const id = row.id;
+      // Show exactly what the database now has.
+      setV(toInput(row));
+      queryClient.setQueryData(["admin-live-class", id], row);
       setSaved(true);
       void queryClient.invalidateQueries({ queryKey: ["admin-live-classes"] });
       void queryClient.invalidateQueries({ queryKey: ["admin-live-class", id] });
@@ -277,7 +281,11 @@ function ClassForm({ classId, initial }: { classId: string | null; initial: Live
       </label>
 
       {save.isError && <div className="error-box">{(save.error as Error).message}</div>}
-      {saved && <div className="success-box">Saved.</div>}
+      {saved && (
+        <div className="success-box">
+          Saved. Price now: {v.price != null && v.price > 0 ? `$${v.price}` : "free"}, {v.seats} seats.
+        </div>
+      )}
 
       <div className="lva-form-actions">
         <button type="submit" className="btn btn-primary" disabled={!titleOk || save.isPending}>

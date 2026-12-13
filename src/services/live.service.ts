@@ -137,9 +137,19 @@ export const LiveService = {
     return data as LiveClass;
   },
 
-  async update(id: string, patch: Partial<LiveClassInput>): Promise<void> {
-    const { error } = await supabase.from("live_classes").update(patch).eq("id", id);
+  /** Saves and returns the row as the database now has it. Fails loudly if nothing was saved. */
+  async update(id: string, patch: Partial<LiveClassInput>): Promise<LiveClass> {
+    const { data, error } = await supabase
+      .from("live_classes")
+      .update(patch)
+      .eq("id", id)
+      .select()
+      .maybeSingle();
     if (error) throw toError(error);
+    if (!data) {
+      throw new Error("Not saved: the class was not changed. Log out, log in again as admin, and try once more.");
+    }
+    return data as LiveClass;
   },
 
   async remove(id: string): Promise<void> {
