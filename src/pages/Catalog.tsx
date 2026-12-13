@@ -7,6 +7,7 @@ import Spinner from "../components/Spinner";
 import ErrorMessage from "../components/ErrorMessage";
 import Pagination from "../components/Pagination";
 import Faq from "../components/Faq";
+import IntroVideo from "../components/IntroVideo";
 
 const SHOW_FILTERS_ABOVE = 4;
 
@@ -57,6 +58,8 @@ export default function Catalog() {
           <h1>Koorsooyinka</h1>
           <p>Koorso kasta waxay leedahay hordhac bilaash ah. Daawo adigoon is diiwaangelin.</p>
         </div>
+
+        <IntroVideo />
 
         {showFilters && (
           <div className="catalog-toolbar">
