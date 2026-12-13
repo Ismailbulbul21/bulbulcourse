@@ -194,9 +194,7 @@ function Shell({
         children
       )}
       <LiveBox live={live} variant={variant} />
-      <div className="hp-video">
-        <IntroVideo />
-      </div>
+      <IntroVideo />
     </div>
   );
 }

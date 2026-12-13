@@ -5,7 +5,6 @@
 .hh ul { list-style: none; padding: 0; margin: .9rem 0 0; display: flex; flex-wrap: wrap; gap: .45rem .9rem; }
 .hh li { display: inline-flex; align-items: center; gap: .35rem; font-weight: 700; font-size: .95rem; color: var(--rd-ink); }
 .hh li svg { width: 18px; height: 18px; color: rgb(var(--g)); }
-.hp-video .iv { margin: 0; }
 .hp img { display: block; }
 
 /* live box (all designs) */
@@ -92,3 +91,5 @@
   .hh li { font-size: .75rem; }
   .hh ul { gap: .15rem .6rem; }
 }
+/* room at the end so the floating video button never covers the last box */
+.hp { padding-bottom: 4.5rem; }

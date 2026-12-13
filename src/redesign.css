@@ -444,25 +444,24 @@ body { font-family: "Plus Jakarta Sans", -apple-system, "Segoe UI", Roboto, Aria
   .rd-card, .rd-btn { transition: none; }
 }
 
-/* Home intro video */
-.iv { display: flex; align-items: center; gap: 1.1rem; width: 100%; max-width: 640px; margin: 0 0 1.6rem; padding: .7rem; text-align: left; font: inherit; color: inherit; cursor: pointer; background: #fff; border: 1px solid var(--rd-line); border-radius: 20px; box-shadow: 0 14px 30px -22px rgba(40, 30, 120, .45); transition: transform .15s ease, box-shadow .15s ease; }
-.iv:hover { transform: translateY(-2px); box-shadow: 0 18px 36px -20px rgba(40, 30, 120, .55); }
-.iv-thumb { position: relative; flex: none; width: 116px; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: #1a1440; }
-.iv-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.iv-play { position: absolute; inset: 0; margin: auto; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: #22c55e; box-shadow: 0 0 0 6px rgba(34, 197, 94, .3); }
-.iv-play svg { width: 24px; height: 24px; margin-left: 2px; }
-.iv-text { display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
-.iv-tag { align-self: flex-start; font-size: .72rem; font-weight: 800; letter-spacing: .04em; color: #15803d; background: #dcfce7; border-radius: 99px; padding: .2rem .65rem; }
-.iv-text b { font-family: "Sora", "Plus Jakarta Sans", sans-serif; font-size: 1.12rem; font-weight: 800; color: var(--rd-ink); line-height: 1.25; }
-.iv-text > span:last-child { font-size: .88rem; color: var(--rd-muted); line-height: 1.4; }
-.iv-playing { position: relative; display: block; padding: 0; max-width: 520px; overflow: hidden; cursor: default; background: #0c0a22; }
-.iv-playing:hover { transform: none; }
-.iv-playing video { display: block; width: 100%; aspect-ratio: 1; background: #0c0a22; }
-.iv-close { position: absolute; top: .6rem; right: .6rem; width: 36px; height: 36px; border: 0; border-radius: 50%; cursor: pointer; font-size: 1rem; color: #fff; background: rgba(0, 0, 0, .55); }
+/* Intro video: floating button + pop-up player */
+.ivf { position: fixed; z-index: 850; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: .6rem; padding: .4rem 1rem .4rem .4rem; border: 0; cursor: pointer; font: inherit; color: #fff; background: #141632; border-radius: 99px; box-shadow: 0 14px 34px -10px rgba(20, 16, 70, .7); animation: ivf-in .4s ease both .6s; }
+.ivf::before { content: ""; position: absolute; inset: -4px; border-radius: 99px; border: 3px solid #22c55e; opacity: 0; animation: ivf-ring 2.4s ease-out infinite 1.2s; pointer-events: none; }
+.ivf:hover { transform: translateY(-2px); }
+.ivf-thumb { position: relative; width: 48px; height: 48px; border-radius: 50%; overflow: hidden; flex: none; }
+.ivf-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ivf-thumb svg { position: absolute; inset: 0; margin: auto; width: 26px; height: 26px; padding: 4px 3px 4px 6px; border-radius: 50%; color: #fff; background: #22c55e; }
+.ivf-text { display: flex; flex-direction: column; text-align: left; line-height: 1.15; }
+.ivf-text b { font-size: .98rem; font-weight: 800; }
+.ivf-text span { font-size: .74rem; color: #c9c6f5; font-weight: 600; }
+@keyframes ivf-in { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+@keyframes ivf-ring { 0% { opacity: .9; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.15); } }
+.ivp { position: fixed; z-index: 1000; inset: 0; display: grid; place-items: center; padding: 1rem; background: rgba(8, 6, 26, .82); backdrop-filter: blur(4px); }
+.ivp-box { position: relative; width: min(92vw, 82vh, 640px); }
+.ivp-box video { display: block; width: 100%; aspect-ratio: 1; border-radius: 18px; background: #0c0a22; box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
+.ivp-close { position: absolute; top: -14px; right: -10px; width: 40px; height: 40px; border: 0; border-radius: 50%; cursor: pointer; font-size: 1.05rem; color: #141632; background: #fff; box-shadow: 0 6px 18px rgba(0, 0, 0, .4); }
 @media (max-width: 700px) {
-  .iv { gap: .85rem; padding: .6rem; }
-  .iv-thumb { width: 92px; }
-  .iv-play { width: 40px; height: 40px; }
-  .iv-text b { font-size: 1rem; }
-  .iv-text > span:last-child { font-size: .8rem; }
+  .ivf { right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); padding-right: .85rem; }
+  .ivf-thumb { width: 42px; height: 42px; }
+  .ivp-close { top: -48px; right: 0; }
 }
