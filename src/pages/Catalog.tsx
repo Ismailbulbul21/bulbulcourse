@@ -1,133 +1,271 @@
-import { useState } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useSearchParams } from "react-router-dom";
+import type { CSSProperties, ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import { CourseService } from "../services/courses.service";
-import CourseCard from "../components/CourseCard";
+import { LiveService } from "../services/live.service";
+import type { Course, LiveClass } from "../types/db";
+import { formatPrice } from "../components/CourseCard";
+import CourseCover from "../components/CourseCover";
+import IntroVideo from "../components/IntroVideo";
 import Spinner from "../components/Spinner";
 import ErrorMessage from "../components/ErrorMessage";
-import Pagination from "../components/Pagination";
-import Faq from "../components/Faq";
-import IntroVideo from "../components/IntroVideo";
+import { dayRange, daysUntil, formatTime, shortDate } from "../lib/live";
+import "../home.css";
 
-const SHOW_FILTERS_ABOVE = 4;
+// ── data ────────────────────────────────────────────────────────────
 
+interface Stats {
+  lessons: number;
+  seconds: number;
+}
 
-export default function Catalog() {
-  const [params, setParams] = useSearchParams();
-  const page = Math.max(1, Number(params.get("page") ?? 1) || 1);
-  const category = params.get("category") ?? "All";
-  const search = params.get("q") ?? "";
-  const [searchInput, setSearchInput] = useState(search);
+interface HomeCourse {
+  course: Course;
+  stats?: Stats;
+  preview?: { id: string; duration_seconds: number };
+}
 
+function useHomeData() {
   const coursesQuery = useQuery({
-    queryKey: ["courses", { page, search, category }],
-    queryFn: () => CourseService.list({ page, search, category }),
-    placeholderData: keepPreviousData,
+    queryKey: ["courses", { page: 1, search: "", category: "All" }],
+    queryFn: () => CourseService.list({ page: 1 }),
   });
-
-  const courseIds = (coursesQuery.data?.courses ?? []).map((c) => c.id);
+  const ids = (coursesQuery.data?.courses ?? []).map((c) => c.id);
   const previewsQuery = useQuery({
-    queryKey: ["preview-lessons", courseIds],
-    queryFn: () => CourseService.previewLessons(courseIds),
-    enabled: courseIds.length > 0,
+    queryKey: ["preview-lessons", ids],
+    queryFn: () => CourseService.previewLessons(ids),
+    enabled: ids.length > 0,
   });
+  const statsQuery = useQuery({
+    queryKey: ["course-stats", ids],
+    queryFn: async () => {
+      const out: Record<string, Stats> = {};
+      await Promise.all(
+        ids.map(async (id) => {
+          const mods = await CourseService.syllabus(id);
+          const lessons = mods.flatMap((m) => m.lessons);
+          out[id] = {
+            lessons: lessons.length,
+            seconds: lessons.reduce((s, l) => s + (l.duration_seconds || 0), 0),
+          };
+        })
+      );
+      return out;
+    },
+    enabled: ids.length > 0,
+  });
+  const liveQuery = useQuery({ queryKey: ["live-classes"], queryFn: () => LiveService.listPublished() });
 
-  function updateParams(patch: Record<string, string>) {
-    setParams((prev) => {
-      const next = new URLSearchParams(prev);
-      for (const [key, value] of Object.entries(patch)) {
-        if (value) next.set(key, value);
-        else next.delete(key);
-      }
-      return next;
-    });
-  }
+  const courses: HomeCourse[] = (coursesQuery.data?.courses ?? []).map((course) => ({
+    course,
+    stats: statsQuery.data?.[course.id],
+    preview: previewsQuery.data?.[course.id],
+  }));
+  const live = (liveQuery.data ?? []).find((c) => {
+    const d = daysUntil(c);
+    return d === null || d >= 0;
+  }) ?? liveQuery.data?.[0];
 
-  function submitSearch(e: React.FormEvent) {
-    e.preventDefault();
-    updateParams({ q: searchInput.trim(), page: "1" });
-  }
+  return { coursesQuery, courses, live };
+}
 
-  const filtering = Boolean(search) || category !== "All";
-  const showFilters = filtering || (coursesQuery.data?.total ?? 0) > SHOW_FILTERS_ABOVE;
+// ── shared bits ─────────────────────────────────────────────────────
 
+const HERO_TITLE = "Baro apps iyo websites adigoo AI isticmaalaya";
+const HERO_POINTS = ["Af Soomaali", "Hal mar bixi", "Waligaa adiga ayaa leh"];
+
+/** Short length for tight boxes: "49m", "1h 15m". */
+function hoursShort(seconds: number): string {
+  if (!seconds) return "—";
+  const h = Math.floor(seconds / 3600);
+  const m = Math.round((seconds % 3600) / 60);
+  return h ? `${h}h ${m}m` : `${m}m`;
+}
+
+/** Video length like a player: "0:41", "3:05". */
+function clock(seconds: number): string {
+  const t = Math.max(0, Math.round(seconds || 0));
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+}
+
+function courseName(c: Course): string {
+  const t = c.title.trim();
+  if (c.category === "Mobile") return "Mobile App + AI";
+  if (c.category === "Web Development") return "Web Development";
+  return t;
+}
+
+function color(c: Course): string {
+  return c.category === "Mobile" ? "109 74 255" : "37 123 255";
+}
+
+function priceText(c: Course): string {
+  return c.status === "coming_soon" ? "Dhawaan" : formatPrice(c.price, c.currency).replace(".00", "");
+}
+
+function Cover({ course, className }: { course: Course; className?: string }) {
+  return course.thumbnail_url ? (
+    <img className={className} src={course.thumbnail_url} alt="" loading="lazy" />
+  ) : (
+    <span className={className}>
+      <CourseCover course={course} />
+    </span>
+  );
+}
+
+function PreviewLink({ hc, className, children }: { hc: HomeCourse; className: string; children?: ReactNode }) {
+  if (!hc.preview) return null;
   return (
-    <div className="rd">
-      <section id="courses">
-        <div className="rd-section-head rd-top-head">
-          <h1>Koorsooyinka</h1>
-          <p>Koorso kasta waxay leedahay hordhac bilaash ah. Daawo adigoon is diiwaangelin.</p>
-        </div>
+    <Link to={`/course/${hc.course.id}`} state={{ playPreview: true }} className={className}>
+      <svg viewBox="0 0 24 24" aria-hidden>
+        <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
+      </svg>
+      {children ?? "Daawo bilaash"}
+    </Link>
+  );
+}
 
+function liveWhen(c: LiveClass): string {
+  const parts: string[] = [];
+  if (c.start_date) parts.push(`Bilow ${shortDate(c.start_date)}`);
+  if (c.class_days.length) parts.push(dayRange(c.class_days));
+  if (c.start_time) parts.push(formatTime(c.start_time));
+  return parts.join(" · ");
+}
+
+function LiveBox({ live, variant }: { live?: LiveClass; variant: string }) {
+  if (!live) return null;
+  const d = daysUntil(live);
+  return (
+    <Link to="/live" className={`hl hl-${variant}`}>
+      <span className="hl-badge">● Fasal toos ah</span>
+      <span className="hl-body">
+        <b>{live.title.replace(/\s+/g, " ")}</b>
+        <span>{liveWhen(live)}</span>
+        <span className="hl-sub">
+          Google Meet · koox yar
+          {d !== null && d > 0 ? ` · ${d} maalmood kadib` : ""}
+        </span>
+      </span>
+      <span className="hl-go">Fiiri →</span>
+    </Link>
+  );
+}
+
+function Hero({ variant }: { variant: string }) {
+  return (
+    <header className={`hh hh-${variant}`}>
+      <h1>{HERO_TITLE}</h1>
+      <ul>
+        {HERO_POINTS.map((p) => (
+          <li key={p}>
+            <svg viewBox="0 0 24 24" aria-hidden>
+              <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            {p}
+          </li>
+        ))}
+      </ul>
+    </header>
+  );
+}
+
+function Shell({
+  variant,
+  coursesQuery,
+  live,
+  children,
+  dark,
+}: {
+  variant: string;
+  coursesQuery: ReturnType<typeof useHomeData>["coursesQuery"];
+  live?: LiveClass;
+  children: ReactNode;
+  dark?: boolean;
+}) {
+  return (
+    <div className={`rd hp hp-${variant} ${dark ? "hp-dark" : ""}`}>
+      <Hero variant={variant} />
+      {coursesQuery.isPending ? (
+        <Spinner label="Koorsooyinka ayaa la soo saarayaa…" />
+      ) : coursesQuery.isError ? (
+        <ErrorMessage error={coursesQuery.error} onRetry={() => coursesQuery.refetch()} />
+      ) : (
+        children
+      )}
+      <LiveBox live={live} variant={variant} />
+      <div className="hp-video">
         <IntroVideo />
-
-        {showFilters && (
-          <div className="catalog-toolbar">
-            <div className="category-chips">
-              {["All", "Mobile", "Web Development"].map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  className={`chip ${category === c ? "chip-active" : ""}`}
-                  onClick={() => updateParams({ category: c === "All" ? "" : c, page: "1" })}
-                >
-                  {c === "All" ? "Dhammaan" : c}
-                </button>
-              ))}
-            </div>
-            <form className="search-form" onSubmit={submitSearch} role="search">
-              <input
-                type="search"
-                placeholder="Raadi koorso…"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                aria-label="Raadi koorso"
-              />
-              <button type="submit" className="btn btn-secondary">Raadi</button>
-            </form>
-          </div>
-        )}
-
-        {coursesQuery.isPending ? (
-          <Spinner label="Koorsooyinka ayaa la soo saarayaa…" />
-        ) : coursesQuery.isError ? (
-          <ErrorMessage error={coursesQuery.error} onRetry={() => coursesQuery.refetch()} />
-        ) : coursesQuery.data.courses.length === 0 ? (
-          <div className="empty-state">
-            <h3>Koorso lama helin</h3>
-            <p>Isku day raadin kale.</p>
-          </div>
-        ) : (
-          <>
-            <div className="rd-grid">
-              {coursesQuery.data.courses.map((course) => (
-                <CourseCard key={course.id} course={course} preview={previewsQuery.data?.[course.id]} />
-              ))}
-            </div>
-            <Pagination
-              page={page}
-              pageCount={coursesQuery.data.pageCount}
-              onPage={(p) => updateParams({ page: String(p) })}
-            />
-          </>
-        )}
-      </section>
-
-      <section className="rd-section">
-        <div className="rd-section-head">
-          <h2>Sida ay u shaqeyso</h2>
-        </div>
-        <div className="rd-steps">
-          <div className="rd-step"><b>1</b><h3>Daawo bilaash</h3><p>Fiiri hordhaca koorsada si aad u ogaato waxa aad baran doonto.</p></div>
-          <div className="rd-step"><b>2</b><h3>Ku bixi taleefankaaga</h3><p>EVC Plus, ZAAD ama Sahal. Koorsada isla markiiba waa laguu furayaa.</p></div>
-          <div className="rd-step"><b>3</b><h3>Baro weligaa</h3><p>Daawo goor kasta, meeshii aad ka joogsatayna ka sii wad.</p></div>
-        </div>
-      </section>
-
-      <section className="rd-section">
-        <div className="rd-section-head"><h2>Su'aalaha badanaa la isweydiiyo</h2></div>
-        <Faq />
-      </section>
+      </div>
     </div>
   );
 }
+
+// ── page: the courses as wide rows ──────────────────────────────────
+
+export default function Catalog() {
+  const { coursesQuery, courses, live } = useHomeData();
+  return (
+    <Shell variant="3" coursesQuery={coursesQuery} live={live}>
+      <h2 className="d3-head">Labada koorso</h2>
+      <div className="d3-list">
+        {courses.map((hc, i) => (
+          <article key={hc.course.id} className="d3-row" style={{ "--c": color(hc.course) } as CSSProperties}>
+            <Link
+              to={`/course/${hc.course.id}`}
+              state={hc.preview ? { playPreview: true } : undefined}
+              className="d3-media"
+              aria-label={hc.preview ? `Daawo hordhaca ${courseName(hc.course)}` : courseName(hc.course)}
+            >
+              <Cover course={hc.course} className="d3-img" />
+              <span className="d3-num">{i + 1}</span>
+              {hc.preview && (
+                <>
+                  <span className="d3-play" aria-hidden>
+                    <svg viewBox="0 0 24 24">
+                      <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
+                    </svg>
+                  </span>
+                  <span className="d3-bar" aria-hidden>
+                    <span className="d3-bar-label">Daawo hordhac</span>
+                    <span className="d3-bar-track">
+                      <i />
+                    </span>
+                    <span className="d3-bar-time">{clock(hc.preview.duration_seconds)}</span>
+                  </span>
+                </>
+              )}
+            </Link>
+            <div className="d3-body">
+              <h2>
+                <Link to={`/course/${hc.course.id}`}>{courseName(hc.course)}</Link>
+              </h2>
+              <dl>
+                <div>
+                  <dt>Qiimaha</dt>
+                  <dd>{priceText(hc.course)}</dd>
+                </div>
+                <div>
+                  <dt>Casharro</dt>
+                  <dd>{hc.stats ? hc.stats.lessons : "…"}</dd>
+                </div>
+                <div>
+                  <dt>Muddada</dt>
+                  <dd>{hc.stats ? hoursShort(hc.stats.seconds) : "…"}</dd>
+                </div>
+              </dl>
+              <p className="d3-once">Hal mar bixi · waligaa adiga ayaa leh</p>
+              <div className="d3-actions">
+                <Link to={`/course/${hc.course.id}`} className="d3-open">
+                  Fiiri koorsada →
+                </Link>
+                <PreviewLink hc={hc} className="d3-preview" />
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </Shell>
+  );
+}
+
