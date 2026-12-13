@@ -1,0 +1,50 @@
+/* Live class sign-up form */
+.rf { --g: 22 163 74; display: flex; flex-direction: column; gap: .55rem; margin-top: .2rem; }
+.rf button { font: inherit; cursor: pointer; }
+.rf-label { margin: .6rem 0 0; font-size: .78rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--rd-muted); }
+.rf input { width: 100%; font: inherit; }
+.rf .rf-go { margin-top: .7rem; width: 100%; border: 0; border-radius: 16px; padding: 1.05rem 1rem; font-size: 1.15rem !important; font-weight: 800; color: #fff; background: linear-gradient(135deg, #16a34a, #22c55e); box-shadow: 0 16px 30px -14px rgba(22, 163, 74, .9); }
+.rf .rf-go:disabled { opacity: .7; cursor: default; }
+.rf .rf-go-wait { background: #f59e0b; color: #1f1300; box-shadow: none; }
+.rf-wait { margin: .3rem 0 0; font-size: .88rem; font-weight: 700; color: #b45309; background: #fff7e6; border-radius: 12px; padding: .7rem .8rem; }
+.rf .error-box { margin: .3rem 0 0; }
+
+.lv-sheet.rf-sheet { padding-top: 1.3rem; }
+.rf-sheet .lv-sheet-close { z-index: 2; }
+
+/* full screen on phones */
+@media (max-width: 700px) {
+  .lv-overlay:has(.rf-sheet) { padding: 0; place-items: stretch; }
+  .lv-sheet.rf-sheet { max-width: none; max-height: none; height: 100dvh; border-radius: 0; padding: 1rem 1.1rem calc(1.2rem + env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
+  .rf-sheet .rf { flex: 1; }
+}
+
+/* header, payment buttons, number */
+.rf1-head { display: flex; flex-direction: column; gap: .2rem; padding-right: 2.4rem; }
+.rf1-head b { font-family: "Sora", sans-serif; font-size: 1.3rem; color: var(--rd-ink); line-height: 1.2; }
+.rf1-head span { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; font-size: .85rem; font-weight: 700; color: #b45309; }
+.rf1-head em { font-style: normal; color: #fff; background: rgb(var(--g)); border-radius: 99px; padding: .1rem .6rem; font-weight: 800; }
+.rf1-pays { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+.rf1-pays button { padding: .95rem .4rem; border-radius: 14px; border: 2px solid rgb(var(--pc) / .35); background: rgb(var(--pc) / .06); color: rgb(var(--pc)); font-weight: 800; font-size: 1rem; }
+.rf1-pays button.on { background: rgb(var(--pc)); border-color: rgb(var(--pc)); color: #fff; box-shadow: 0 10px 22px -12px rgb(var(--pc)); }
+.rf1-input { padding: .95rem 1rem; font-size: 1.25rem !important; font-weight: 700; letter-spacing: .03em; border: 2px solid var(--rd-line); border-radius: 14px; }
+.rf1-input:focus { outline: none; border-color: rgb(var(--g)); }
+
+/* level dropdown */
+.rf-select { position: relative; }
+.rf-select-btn { width: 100%; display: flex; align-items: center; gap: .75rem; padding: .8rem .9rem; border: 2px solid var(--rd-line); border-radius: 14px; background: #fff; color: var(--rd-ink); text-align: left; }
+.rf-select.open .rf-select-btn, .rf-select-btn:focus-visible { outline: none; border-color: rgb(var(--g)); }
+.rf-select-btn > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.rf-select-btn b, .rf-select-list b { font-size: 1rem; font-weight: 800; }
+.rf-select-btn small, .rf-select-list small { font-size: .78rem; color: var(--rd-muted); line-height: 1.3; }
+.rf-select-ph { font-size: 1rem; font-weight: 600; color: #9a9db3; }
+.rf-select-caret { flex: none; width: 22px; height: 22px; color: var(--rd-muted); transition: transform .15s ease; }
+.rf-select.open .rf-select-caret { transform: rotate(180deg); }
+.rf-select-list { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 6px); list-style: none; margin: 0; padding: .35rem; background: #fff; border: 1px solid var(--rd-line); border-radius: 16px; box-shadow: 0 20px 40px -16px rgba(20, 22, 50, .35); }
+.rf-select-list button { width: 100%; display: flex; align-items: center; gap: .75rem; padding: .7rem .65rem; border: 0; border-radius: 12px; background: transparent; color: var(--rd-ink); text-align: left; }
+.rf-select-list button > span { display: flex; flex-direction: column; min-width: 0; }
+.rf-select-list button:hover { background: #f3f4f8; }
+.rf-select-list button.on { background: rgb(var(--g) / .08); }
+.rf-lvl-icon { flex: none; width: 34px; height: 34px; padding: 6px; border-radius: 10px; background: rgb(var(--g) / .1); }
+.rf-lvl-icon rect { fill: #c9ccdb; }
+.rf-lvl-icon rect.on { fill: rgb(var(--g)); }

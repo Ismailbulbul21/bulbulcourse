@@ -3,25 +3,24 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { LiveService, type MyLiveClass, type RegistrationInput } from "../services/live.service";
 import { useAuthStore } from "../stores/authStore";
-import { PAYMENT_CHANNELS } from "../schemas/course.schema";
 import { formatPrice } from "../components/CourseCard";
 import "../live.css";
+import "../live-form.css";
+import LiveRegisterForm from "../components/LiveRegisterForm";
 import Spinner from "../components/Spinner";
 import ErrorMessage from "../components/ErrorMessage";
 import {
   CATEGORY_LABEL,
   DAY_SHORT,
-  LEVEL_LABEL,
-  TIME_LABEL,
   WEEK_ORDER,
   dateParts,
-  formatTime,
-  learnPoints,
+  dayRange,
+  formatTime,  learnPoints,
   shortDate,
   shortDuration,
   daysUntil,
 } from "../lib/live";
-import type { LiveClass, LiveLevel, LivePreferredTime, PaymentChannel } from "../types/db";
+import type { LiveClass, LiveLevel, PaymentChannel } from "../types/db";
 
 /** Published classes and the seats taken in each. */
 function useLiveData() {
@@ -61,7 +60,8 @@ export default function Live() {
   const mineQuery = useMyLiveClasses();
   const [params, setParams] = useSearchParams();
   const [selectedId, setSelectedId] = useState<string | null>(params.get("class"));
-  const [registering, setRegistering] = useState(params.get("register") === "1");
+  const devForm = import.meta.env.DEV ? Number(params.get("f") ?? 0) || 0 : 0;
+  const [registering, setRegistering] = useState(params.get("register") === "1" || devForm > 0);
   useEffect(() => {
     if (params.get("register")) setParams({}, { replace: true });
   }, [params, setParams]);
@@ -116,6 +116,7 @@ export default function Live() {
           cls={cls}
           full={taken(cls.id) >= cls.seats}
           onClose={() => setRegistering(false)}
+          devPreview={devForm > 0}
         />
       )}
     </div>
@@ -345,10 +346,13 @@ function RegistrationSheet({
   cls,
   full: fullAtOpen,
   onClose,
+  devPreview = false,
 }: {
   cls: LiveClass;
   full: boolean;
   onClose: () => void;
+  /** Local preview only: show the form without logging in. */
+  devPreview?: boolean;
 }) {
   const queryClient = useQueryClient();
   const { user } = useAuthStore();
@@ -356,13 +360,10 @@ function RegistrationSheet({
   const mine = mineQuery.data?.find((m) => m.class_id === cls.id);
   const [full, setFull] = useState(fullAtOpen);
   const paid = (cls.price ?? 0) > 0 && !full;
-  const [form, setForm] = useState<RegistrationInput>({
-    phone: "",
-    level: "" as LiveLevel,
-    preferred_time: "" as LivePreferredTime,
-  });
+  const [level, setLevel] = useState<LiveLevel | "">("");
   const [channel, setChannel] = useState<PaymentChannel>("EVC");
-  const [wallet, setWallet] = useState("");
+  // One number: the one they pay from, also kept as their contact number.
+  const [number, setNumber] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<"registered" | "waitlist" | "paid" | null>(null);
 
@@ -380,8 +381,9 @@ function RegistrationSheet({
 
   const submit = useMutation({
     mutationFn: async (): Promise<"registered" | "waitlist" | "paid" | "full"> => {
-      if (!paid) return LiveService.register(cls.id, form);
-      const r = await LiveService.pay(cls.id, form, channel, wallet);
+      const input: RegistrationInput = { phone: number, level: level as LiveLevel, preferred_time: "any" };
+      if (!paid) return LiveService.register(cls.id, input);
+      const r = await LiveService.pay(cls.id, input, channel, number);
       return r.status;
     },
     onSuccess: (r) => {
@@ -397,28 +399,19 @@ function RegistrationSheet({
     onError: (e) => setError((e as Error).message),
   });
 
-  function set<K extends keyof RegistrationInput>(key: K, value: RegistrationInput[K]) {
-    setForm((f) => ({ ...f, [key]: value }));
-    setError(null);
-  }
-
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (form.phone.replace(/[^0-9]/g, "").length < 7)
-      return setError("Fadlan si sax ah u qor lambarkaaga WhatsApp.");
-    if (!form.level) return setError("Fadlan dooro heerkaaga.");
-    if (!form.preferred_time) return setError("Fadlan dooro waqtiga kuu fiican.");
-    if (paid && wallet.replace(/[^0-9]/g, "").length < 7)
-      return setError("Fadlan qor lambarka lacagta ka bixi doonta.");
+    if (!level) return setError("Fadlan dooro heerkaaga.");
+    if (number.replace(/[^0-9]/g, "").length < 7)
+      return setError(paid ? "Fadlan qor lambarka lacagta ka bixi doonta." : "Fadlan qor lambarkaaga.");
     submit.mutate();
   }
 
   const back = `/live?class=${cls.id}&register=1`;
-  const activeChannel = PAYMENT_CHANNELS.find((c) => c.value === channel) ?? PAYMENT_CHANNELS[0];
   const price = cls.price != null ? formatPrice(cls.price, cls.currency) : null;
 
   let body: ReactNode;
-  if (!user) {
+  if (!user && !devPreview) {
     body = (
       <div className="lv-done">
         <span className="lv-done-icon">👤</span>
@@ -432,9 +425,9 @@ function RegistrationSheet({
         </Link>
       </div>
     );
-  } else if (!result && mine) {
+  } else if (!result && mine && !devPreview) {
     body = <MineBox mine={mine} onClose={onClose} />;
-  } else if (!result && mineQuery.isPending) {
+  } else if (!result && mineQuery.isPending && !devPreview) {
     body = <Spinner label="Sugaya…" />;
   } else if (result) {
     body = (
@@ -462,126 +455,42 @@ function RegistrationSheet({
     );
   } else {
     body = (
-      <form className="lv-form" onSubmit={handleSubmit} noValidate>
-        <p className="lv-form-intro">
-          {full
-            ? "Kuraasta way buuxsantay. Waxaad geli doontaa liiska sugitaanka, bilaash."
-            : paid
-              ? `Qiimaha: ${price}. Ku bixi EVC Plus, ZAAD ama Sahal, kursigaagu isla markiiba waa diyaar.`
-              : "Fasalkan waa bilaash."}
-        </p>
-        <label>
-          Lambarka WhatsApp
-          <input
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            placeholder="061 234 5678 ama +252…"
-            maxLength={20}
-            value={form.phone}
-            onChange={(e) => set("phone", e.target.value)}
-            autoFocus
-          />
-        </label>
-        <div className="lv-form-row">
-          <label>
-            Heerkaaga
-            <select value={form.level} onChange={(e) => set("level", e.target.value as LiveLevel)}>
-              <option value="" disabled>
-                Dooro…
-              </option>
-              {(Object.keys(LEVEL_LABEL) as LiveLevel[]).map((k) => (
-                <option key={k} value={k}>
-                  {LEVEL_LABEL[k]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Waqtiga kuu fiican
-            <select
-              value={form.preferred_time}
-              onChange={(e) => set("preferred_time", e.target.value as LivePreferredTime)}
-            >
-              <option value="" disabled>
-                Dooro…
-              </option>
-              {(Object.keys(TIME_LABEL) as LivePreferredTime[]).map((k) => (
-                <option key={k} value={k}>
-                  {TIME_LABEL[k]}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        {paid && (
-          <div className="lv-pay">
-            <span className="lv-pay-label">Ku bixi</span>
-            <div className="lv-pay-channels" role="radiogroup" aria-label="Habka lacag bixinta">
-              {PAYMENT_CHANNELS.map((c) => (
-                <button
-                  key={c.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={channel === c.value}
-                  className={channel === c.value ? "on" : ""}
-                  onClick={() => setChannel(c.value)}
-                >
-                  {c.label}
-                </button>
-              ))}
-            </div>
-            <label>
-              Lambarka {activeChannel.label}
-              <input
-                type="tel"
-                inputMode="tel"
-                placeholder={activeChannel.placeholder}
-                maxLength={20}
-                value={wallet}
-                onChange={(e) => {
-                  setWallet(e.target.value);
-                  setError(null);
-                }}
-              />
-            </label>
-          </div>
-        )}
-
-        {error && <div className="error-box">{error}</div>}
-
-        {submit.isPending && paid && (
-          <p className="lv-pay-wait">📱 Codsi ayaa taleefankaaga u soo diray. Geli PIN-kaaga si aad u ansixiso…</p>
-        )}
-
-        <button
-          type="submit"
-          className={`lv-cta ${full ? "lv-cta-wait" : ""}`}
-          disabled={submit.isPending}
-        >
-          {submit.isPending
-            ? paid
-              ? "Sugaya ansixinta…"
-              : "Waa la dirayaa…"
-            : full
-              ? "Ku biir liiska sugitaanka"
-              : paid
-                ? `Bixi ${price}`
-                : "Is diiwaangeli"}
-        </button>
-      </form>
+      <LiveRegisterForm
+        title={cls.title.replace(/\s+/g, " ")}
+        dateLine={dateLine(cls)}
+        price={(price ?? "").replace(".00", "")}
+        paid={paid}
+        full={full}
+        level={level}
+        setLevel={(l) => {
+          setLevel(l);
+          setError(null);
+        }}
+        channel={channel}
+        setChannel={setChannel}
+        number={number}
+        setNumber={(n) => {
+          setNumber(n);
+          setError(null);
+        }}
+        error={error}
+        pending={submit.isPending}
+        onSubmit={handleSubmit}
+      />
     );
   }
 
   return (
     <div className="lv-overlay" onMouseDown={(e) => e.target === e.currentTarget && !submit.isPending && onClose()}>
-      <div className={`lv-sheet lv-${cls.category}`} role="dialog" aria-modal="true" aria-labelledby="lv-sheet-title">
+      <div
+        className={`lv-sheet rf-sheet lv-${cls.category}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={cls.title.replace(/\s+/g, " ")}
+      >
         <button type="button" className="lv-sheet-close" onClick={onClose} aria-label="Xir" disabled={submit.isPending}>
           ×
         </button>
-        <span className="lv-tag">{CATEGORY_LABEL[cls.category]}</span>
-        <h2 id="lv-sheet-title">{cls.title.replace(/\s+/g, " ")}</h2>
         {body}
       </div>
     </div>
@@ -681,4 +590,13 @@ function whenLine(cls: LiveClass): string | null {
   if (d !== null && d < 0) return `Wuxuu bilaabmay ${shortDate(cls.start_date)} · wuu socdaa`;
   const left = d === null ? "" : d > 1 ? ` · ${d} maalmood kadib` : d === 1 ? " · Berri" : " · Maanta";
   return `Wuxuu bilaabanayaa ${shortDate(cls.start_date)}${left}`;
+}
+
+/** "Bilow 17 Des · Sab – Arb · 10:00 AM" */
+function dateLine(cls: LiveClass): string {
+  const parts: string[] = [];
+  if (cls.start_date) parts.push(`Bilow ${shortDate(cls.start_date)}`);
+  if (cls.class_days.length) parts.push(dayRange(cls.class_days));
+  if (cls.start_time) parts.push(formatTime(cls.start_time));
+  return parts.join(" · ");
 }

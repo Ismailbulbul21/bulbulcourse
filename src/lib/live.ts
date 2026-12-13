@@ -23,9 +23,9 @@ export const CATEGORY_LABEL: Record<LiveCategory, string> = {
 };
 
 export const LEVEL_LABEL: Record<LiveLevel, string> = {
-  beginner: "Bilow ah (weligay ma dhisin)",
-  some: "Waxoogaa waan ka aqaan",
-  experienced: "Horay ayaan u dhisay apps/websites",
+  beginner: "Waan bilaabayaa",
+  some: "Wax yar ayaan aqaan",
+  experienced: "Khibrad ayaan leeyahay",
 };
 
 export const TIME_LABEL: Record<LivePreferredTime, string> = {
