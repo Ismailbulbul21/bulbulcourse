@@ -51,8 +51,8 @@ export interface SifaloReply {
 
 /** HTTP Basic header from the server secrets, or null when they are missing. */
 export function sifaloAuth(): string | null {
-  const user = Deno.env.get("SIFALO_API_USER");
-  const key = Deno.env.get("SIFALO_API_KEY");
+  const user = Deno.env.get("SIFALO_API_USER")?.trim();
+  const key = Deno.env.get("SIFALO_API_KEY")?.trim();
   if (!user || !key) return null;
   return "Basic " + btoa(`${user}:${key}`);
 }
