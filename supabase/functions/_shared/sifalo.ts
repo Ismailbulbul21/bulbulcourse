@@ -218,7 +218,7 @@ export async function finalize(
           name: String(prof?.full_name || "Arday").slice(0, 80),
           phone: pay.phone,
           city: "",
-          level: pay.level ?? "beginner",
+          level: pay.level,
           preferred_time: "any",
           on_waitlist: false,
           status: "paid",
