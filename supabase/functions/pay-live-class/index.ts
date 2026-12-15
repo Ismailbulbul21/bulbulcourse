@@ -4,6 +4,7 @@
 // → mark the seat 'paid', or release it. All server-side: the client can
 // never fake a payment or choose the price.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { sifaloAuth, startSifalo, type SifaloPayment } from "../_shared/sifalo.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -54,18 +55,25 @@ Deno.serve(async (req: Request) => {
     const classId = body?.class_id;
     const channel = body?.payment_channel;
     const wallet = body?.wallet_phone;
-    if (!classId || !wallet || !["EVC", "ZAAD", "SAHAL"].includes(channel)) {
+    // Card payers give no number: they type their card on Sifalo's page.
+    if (!classId || (!wallet && channel !== "CARD") || !["EVC", "ZAAD", "SAHAL", "EDAHAB", "CARD"].includes(channel)) {
       return fail(400, "invalid_request", "Fadlan dooro habka lacag bixinta oo qor lambarkaaga.");
     }
-    const walletNo = walletPhone(wallet);
-    if (!/^252[0-9]{8,9}$/.test(walletNo)) {
+    const walletNo = wallet ? walletPhone(wallet) : "";
+    const viaSifalo = channel === "EDAHAB" || channel === "CARD";
+    if (channel !== "CARD" && !/^252[0-9]{8,9}$/.test(walletNo)) {
       return fail(400, "invalid_phone", "Lambarka lacagta ka baxayso si sax ah u qor (tusaale 61xxxxxxx).");
     }
 
     const merchantUid = Deno.env.get("WAAFI_MERCHANT_UID") ?? Deno.env.get("WAAFIPAY_MERCHANT_UID");
     const apiUserId = Deno.env.get("WAAFI_API_USER_ID") ?? Deno.env.get("WAAFIPAY_API_USER_ID");
     const apiKey = Deno.env.get("WAAFI_API_KEY") ?? Deno.env.get("WAAFIPAY_API_KEY");
-    if (!merchantUid || !apiUserId || !apiKey) {
+    const sifalo = sifaloAuth();
+    if (viaSifalo && !sifalo) {
+      console.error("Missing Sifalo credentials (SIFALO_API_USER / SIFALO_API_KEY)");
+      return fail(500, "config_error", "Habkan lacag bixinta hadda ma shaqaynayo. Fadlan dooro EVC, ZAAD ama Sahal.");
+    }
+    if (!viaSifalo && (!merchantUid || !apiUserId || !apiKey)) {
       console.error("Missing WaafiPay credentials");
       return fail(500, "config_error", "Lacag bixintu hadda ma shaqaynayso. Fadlan mar dambe isku day.");
     }
@@ -87,6 +95,33 @@ Deno.serve(async (req: Request) => {
     registrationId = held.registration_id;
     const amount = Number(held.amount);
     const currency = held.currency ?? "USD";
+
+    // 2a. eDahab / Card: Sifalo Pay.
+    if (viaSifalo) {
+      const { data: pay, error: payErr } = await admin
+        .from("sifalo_payments")
+        .insert({
+          kind: "live",
+          user_id: user.id,
+          class_id: classId,
+          registration_id: registrationId,
+          gateway: channel === "CARD" ? "checkout" : "edahab",
+          amount,
+          currency,
+          phone: walletNo || null,
+          level: body?.level ?? null,
+        })
+        .select("*")
+        .single();
+      if (payErr || !pay) {
+        console.error("sifalo_payments insert error:", payErr);
+        await admin.from("live_registrations").delete().eq("id", registrationId).eq("status", "pending");
+        return fail(500, "db_error", "Khalad ayaa dhacay. Fadlan wax yar kadib isku day.");
+      }
+      const r = await startSifalo(admin, pay as SifaloPayment, sifalo!);
+      if (r.status === "failed") return fail(402, "payment_declined", r.message);
+      return ok(r);
+    }
 
     // 2. Charge the wallet.
     const referenceId = `LIVE-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;

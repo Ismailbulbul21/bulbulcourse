@@ -26,6 +26,7 @@
 .rf1-head em { font-style: normal; color: #fff; background: rgb(var(--g)); border-radius: 99px; padding: .1rem .6rem; font-weight: 800; }
 .rf1-pays { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
 .rf1-pays button { padding: .95rem .4rem; border-radius: 14px; border: 2px solid rgb(var(--pc) / .35); background: rgb(var(--pc) / .06); color: rgb(var(--pc)); font-weight: 800; font-size: 1rem; }
+.rf1-pays button:nth-child(5) { grid-column: span 2; } /* Card: longer label */
 .rf1-pays button.on { background: rgb(var(--pc)); border-color: rgb(var(--pc)); color: #fff; box-shadow: 0 10px 22px -12px rgb(var(--pc)); }
 .rf1-input { padding: .95rem 1rem; font-size: 1.25rem !important; font-weight: 700; letter-spacing: .03em; border: 2px solid var(--rd-line); border-radius: 14px; }
 .rf1-input:focus { outline: none; border-color: rgb(var(--g)); }

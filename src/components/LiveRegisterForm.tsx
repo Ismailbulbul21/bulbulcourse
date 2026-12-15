@@ -34,6 +34,8 @@ const CHANNEL_COLOR: Record<PaymentChannel, string> = {
   EVC: "22 163 74",
   ZAAD: "234 88 12",
   SAHAL: "37 99 235",
+  EDAHAB: "202 138 4",
+  CARD: "79 70 229",
 };
 
 function channelInfo(c: PaymentChannel) {
@@ -137,6 +139,9 @@ function LevelSelect({ value, onChange }: { value: LiveLevel | ""; onChange: (l:
 }
 
 export default function LiveRegisterForm(p: RegisterFormProps) {
+  // Card: no number box at all — the card is typed on Sifalo's secure page.
+  const askNumber = !(p.paid && p.channel === "CARD");
+  const numberLabel = p.paid ? `Lambarka ${channelInfo(p.channel).label}` : "Lambarka taleefankaaga";
   const label = p.pending
     ? p.paid
       ? "Sugaya ansixinta…"
@@ -181,7 +186,9 @@ export default function LiveRegisterForm(p: RegisterFormProps) {
         </>
       )}
 
-      <p className="rf-label">{p.paid ? `Lambarka ${channelInfo(p.channel).label}` : "Lambarka taleefankaaga"}</p>
+      {askNumber && (
+        <>
+      <p className="rf-label">{numberLabel}</p>
       <input
         className="rf1-input"
         type="tel"
@@ -191,12 +198,21 @@ export default function LiveRegisterForm(p: RegisterFormProps) {
         maxLength={20}
         value={p.number}
         onChange={(e) => p.setNumber(e.target.value)}
-        aria-label={p.paid ? `Lambarka ${channelInfo(p.channel).label}` : "Lambarka taleefankaaga"}
+        aria-label={numberLabel}
       />
+        </>
+      )}
 
       {p.error && <div className="error-box">{p.error}</div>}
+      {p.paid && p.channel === "CARD" && !p.pending && (
+        <p className="rf-wait">🔒 Marka aad riixdo "Bixi", waxaa lagu geyn doonaa bogga ammaan ah ee Sifalo Pay. Halkaas ayaad ku gelin doontaa lambarka kaarkaaga (Visa / Mastercard).</p>
+      )}
       {p.pending && p.paid && (
-        <p className="rf-wait">📱 Codsi ayaa taleefankaaga u soo diray. Geli PIN-kaaga si aad u ansixiso.</p>
+        <p className="rf-wait">
+          {p.channel === "CARD"
+            ? "🔒 Bogga kaarka ayaa la furayaa…"
+            : "📱 Codsi ayaa taleefankaaga u soo diray. Geli PIN-kaaga si aad u ansixiso."}
+        </p>
       )}
       <button type="submit" className={`rf-go ${p.full ? "rf-go-wait" : ""}`} disabled={p.pending}>
         {label}

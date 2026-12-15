@@ -3,6 +3,7 @@
 // routes by MSISDN) → mark purchase completed/failed SERVER-SIDE. The client
 // can never fake a payment.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { sifaloAuth, startSifalo, type SifaloPayment } from "../_shared/sifalo.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -61,18 +62,18 @@ Deno.serve(async (req: Request) => {
     const paymentChannel = body?.payment_channel;
     const phoneNumber = body?.phone_number;
 
-    if (!courseId || !paymentChannel || !phoneNumber) {
+    if (!courseId || !paymentChannel || (!phoneNumber && paymentChannel !== "CARD")) {
       return fail(
         400,
         "invalid_request",
         "course_id, payment_channel and phone_number are required."
       );
     }
-    if (!["EVC", "ZAAD", "SAHAL"].includes(paymentChannel)) {
+    if (!["EVC", "ZAAD", "SAHAL", "EDAHAB", "CARD"].includes(paymentChannel)) {
       return fail(
         400,
         "invalid_channel",
-        "Invalid payment channel. Use EVC, ZAAD or SAHAL."
+        "Invalid payment channel. Use EVC, ZAAD, SAHAL, EDAHAB or CARD."
       );
     }
 
@@ -108,7 +109,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const amount = Number(course.price);
-    const phone = cleanPhone(phoneNumber);
+    const phone = phoneNumber ? cleanPhone(phoneNumber) : null;
 
     // ── Free course: enroll instantly, no payment provider involved ──
     if (amount <= 0) {
@@ -135,6 +136,64 @@ Deno.serve(async (req: Request) => {
         reference: freePurchase.payment_reference,
         message: "Enrolled for free. Happy learning!",
       });
+    }
+
+    // ── eDahab and Card go through Sifalo Pay ──
+    if (paymentChannel === "EDAHAB" || paymentChannel === "CARD") {
+      const auth = sifaloAuth();
+      if (!auth) {
+        console.error("Missing Sifalo credentials (SIFALO_API_USER / SIFALO_API_KEY)");
+        return fail(500, "config_error", "Habkan lacag bixinta hadda ma shaqaynayo. Fadlan dooro EVC, ZAAD ama Sahal.");
+      }
+      if (paymentChannel === "EDAHAB" && !/^252[0-9]{8,9}$/.test(phone ?? "")) {
+        return fail(400, "invalid_phone", "Lambarka eDahab si sax ah u qor (tusaale 62xxxxxxx).");
+      }
+      const { data: sp, error: spErr } = await admin
+        .from("purchases")
+        .insert({
+          user_id: user.id,
+          course_id: courseId,
+          amount,
+          currency: course.currency ?? "USD",
+          status: "pending",
+          payment_channel: paymentChannel,
+          phone_number: phone,
+        })
+        .select("id")
+        .single();
+      if (spErr || !sp) {
+        console.error("Purchase insert error:", spErr);
+        return fail(500, "db_error", "Could not start the payment. Please try again.");
+      }
+      const { data: pay, error: payErr } = await admin
+        .from("sifalo_payments")
+        .insert({
+          kind: "course",
+          user_id: user.id,
+          course_id: courseId,
+          purchase_id: sp.id,
+          gateway: paymentChannel === "CARD" ? "checkout" : "edahab",
+          amount,
+          currency: course.currency ?? "USD",
+          phone,
+        })
+        .select("*")
+        .single();
+      if (payErr || !pay) {
+        console.error("sifalo_payments insert error:", payErr);
+        return fail(500, "db_error", "Could not start the payment. Please try again.");
+      }
+      const r = await startSifalo(admin, pay as SifaloPayment, auth);
+      if (r.status === "failed") return fail(402, "payment_declined", r.message);
+      if (r.status === "paid") {
+        return ok({
+          status: "paid",
+          purchase_id: sp.id,
+          reference: r.reference,
+          message: "Payment successful! The course is now unlocked.",
+        });
+      }
+      return ok({ ...r, purchase_id: sp.id });
     }
 
     // ── Paid course: WaafiPay credentials (support both naming conventions) ──
@@ -240,6 +299,7 @@ Deno.serve(async (req: Request) => {
       }
 
       return ok({
+        status: "paid",
         purchase_id: purchase.id,
         reference: String(transactionId),
         message: "Payment successful! The course is now unlocked.",

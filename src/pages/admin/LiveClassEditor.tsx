@@ -365,7 +365,7 @@ function Registrations({ cls }: { cls: LiveClass }) {
           : all;
 
   async function copyNumbers() {
-    const numbers = shown.filter((r) => r.status !== "cancelled").map((r) => `+${r.phone}`);
+    const numbers = shown.filter((r) => r.status !== "cancelled" && r.phone).map((r) => `+${r.phone}`);
     await navigator.clipboard.writeText(numbers.join("\n"));
     setCopied(true);
     window.setTimeout(() => setCopied(false), 2000);
@@ -490,14 +490,18 @@ function RegistrationRow({
         </p>
       )}
       <div className="lva-reg-actions">
-        <a
-          className="btn btn-sm lva-wa"
-          href={whatsappChatUrl(r.phone)}
-          target="_blank"
-          rel="noreferrer"
-        >
-          WhatsApp +{r.phone}
-        </a>
+        {r.phone ? (
+          <a
+            className="btn btn-sm lva-wa"
+            href={whatsappChatUrl(r.phone)}
+            target="_blank"
+            rel="noreferrer"
+          >
+            WhatsApp +{r.phone}
+          </a>
+        ) : (
+          <span className="muted">💳 Card · no phone</span>
+        )}
         <select
           className="lva-status"
           value={r.status}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -21,6 +21,7 @@ export default function Checkout() {
   const queryClient = useQueryClient();
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
+  const redirecting = useRef(false);
 
   const courseQuery = useQuery({
     queryKey: ["course", courseId],
@@ -84,11 +85,28 @@ export default function Checkout() {
     setPayError(null);
     setPaying(true);
     try {
-      await PaymentService.createPayment(
+      const r = await PaymentService.createPayment(
         course.id,
         values.payment_channel,
         values.phone_number
       );
+      if (r.status === "redirect") {
+        redirecting.current = true;
+        // Card: Sifalo's secure page; it sends the student back to /pay/return.
+        window.location.assign(r.checkout_url);
+        return;
+      }
+      if (r.status === "pending") {
+        // eDahab PIN not answered yet: keep asking the server.
+        const s = await PaymentService.waitForSifalo(r.order_id);
+        if (s.status !== "paid") {
+          throw new Error(
+            s.status === "failed"
+              ? s.message ?? "Lacag bixintu way fashilantay. Fadlan mar kale isku day."
+              : "Wali lama xaqiijin lacag bixinta. Haddii lacag lagaa jaray, koorsadu si toos ah ayay u furmi doontaa — eeg Dashboard-ka."
+          );
+        }
+      }
       await queryClient.invalidateQueries({ queryKey: ["my-purchases"] });
       await queryClient.invalidateQueries({ queryKey: ["purchased", course.id] });
       await queryClient.invalidateQueries({ queryKey: ["purchased-check", course.id] });
@@ -98,7 +116,7 @@ export default function Checkout() {
         e instanceof Error ? e.message : "Lacag bixintu waa fashilantay. Fadlan mar kale isku day."
       );
     } finally {
-      setPaying(false);
+      if (!redirecting.current) setPaying(false);
     }
   }
 
@@ -121,12 +139,18 @@ export default function Checkout() {
 
       {paying ? (
         <div className="card checkout-waiting">
-          <Spinner label="La sugayo xaqiijinta lacag bixinta…" />
-          <p>
-            <strong>Fiiri taleefankaaga.</strong> Ansixi codsiga lacag bixinta si aad u
-            furto koorsada. Waxay qaadan kartaa ilaa laba daqiiqo — fadlan bogga ha ka
-            bixin.
-          </p>
+          {selectedChannel === "CARD" ? (
+            <Spinner label="Bogga kaarka ee Sifalo Pay ayaa la furayaa…" />
+          ) : (
+            <>
+              <Spinner label="La sugayo xaqiijinta lacag bixinta…" />
+              <p>
+                <strong>Fiiri taleefankaaga.</strong> Ansixi codsiga lacag bixinta si aad u
+                furto koorsada. Waxay qaadan kartaa ilaa laba daqiiqo — fadlan bogga ha ka
+                bixin.
+              </p>
+            </>
+          )}
         </div>
       ) : (
         <form className="card form-card" onSubmit={handleSubmit(onSubmit)} noValidate>
@@ -153,6 +177,12 @@ export default function Checkout() {
                 )}
               </fieldset>
 
+              {selectedChannel === "CARD" ? (
+                <p className="muted">
+                  🔒 Waxaa lagu geyn doonaa bogga ammaan ah ee Sifalo Pay si aad ugu bixiso
+                  Visa ama Mastercard. Xogta kaarkaaga anaga nalama siiyo.
+                </p>
+              ) : (
               <label>
                 Lambarka {activeChannel.label}
                 <input
@@ -165,6 +195,7 @@ export default function Checkout() {
                   <span className="field-error">{errors.phone_number.message}</span>
                 )}
               </label>
+              )}
             </>
           )}
 

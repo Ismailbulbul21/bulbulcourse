@@ -8,7 +8,8 @@ export type PurchaseStatus =
   | "expired"
   | "cancelled"
   | "refunded";
-export type PaymentChannel = "EVC" | "ZAAD" | "SAHAL";
+/** EVC / ZAAD / SAHAL go through WaafiPay; EDAHAB and CARD through Sifalo Pay. */
+export type PaymentChannel = "EVC" | "ZAAD" | "SAHAL" | "EDAHAB" | "CARD";
 
 export interface Profile {
   id: string;
@@ -175,7 +176,8 @@ export interface LiveRegistration {
   class_id: string;
   name: string;
   /** Digits only, with the country code (e.g. 252611234567). */
-  phone: string;
+  /** Empty for card payers (they give no number). */
+  phone: string | null;
   city: string | null;
   level: LiveLevel;
   preferred_time: LivePreferredTime;

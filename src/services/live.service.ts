@@ -74,7 +74,12 @@ export const LiveService = {
     input: RegistrationInput,
     channel: PaymentChannel,
     walletPhone: string
-  ): Promise<{ status: "paid" | "full"; reference?: string }> {
+  ): Promise<
+    | { status: "paid"; reference?: string }
+    | { status: "full" }
+    | { status: "redirect"; order_id: string; checkout_url: string }
+    | { status: "pending"; order_id: string }
+  > {
     return invokeFunction("pay-live-class", {
       class_id: classId,
       whatsapp: input.phone,

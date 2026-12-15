@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
+import { PaymentService } from "../services/payment.service";
 import { LiveService, type MyLiveClass, type RegistrationInput } from "../services/live.service";
 import { useAuthStore } from "../stores/authStore";
 import { formatPrice } from "../components/CourseCard";
@@ -383,7 +384,22 @@ function RegistrationSheet({
     mutationFn: async (): Promise<"registered" | "waitlist" | "paid" | "full"> => {
       const input: RegistrationInput = { phone: number, level: level as LiveLevel, preferred_time: "any" };
       if (!paid) return LiveService.register(cls.id, input);
-      const r = await LiveService.pay(cls.id, input, channel, number);
+      const r = await LiveService.pay(cls.id, channel === "CARD" ? { ...input, phone: "" } : input, channel, channel === "CARD" ? "" : number);
+      if (r.status === "redirect") {
+        // Card: Sifalo's secure page; it sends the student back to /pay/return.
+        window.location.assign(r.checkout_url);
+        return new Promise<never>(() => {});
+      }
+      if (r.status === "pending") {
+        // eDahab PIN not answered yet: keep asking the server.
+        const s = await PaymentService.waitForSifalo(r.order_id);
+        if (s.status === "paid") return "paid";
+        throw new Error(
+          s.status === "failed"
+            ? s.message ?? "Lacag bixintu way fashilantay. Fadlan mar kale isku day."
+            : "Wali lama xaqiijin lacag bixinta. Haddii lacag lagaa jaray, kursigaagu si toos ah ayuu u xaqiijmi doonaa — eeg Dashboard-ka."
+        );
+      }
       return r.status;
     },
     onSuccess: (r) => {
@@ -402,7 +418,8 @@ function RegistrationSheet({
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!level) return setError("Fadlan dooro heerkaaga.");
-    if (number.replace(/[^0-9]/g, "").length < 7)
+    const cardPay = paid && channel === "CARD";
+    if (!cardPay && number.replace(/[^0-9]/g, "").length < 7)
       return setError(paid ? "Fadlan qor lambarka lacagta ka bixi doonta." : "Fadlan qor lambarkaaga.");
     submit.mutate();
   }

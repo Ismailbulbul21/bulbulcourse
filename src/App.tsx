@@ -11,6 +11,7 @@ import ResetPassword from "./pages/ResetPassword";
 import Dashboard from "./pages/Dashboard";
 import Profile from "./pages/Profile";
 import Checkout from "./pages/Checkout";
+import PayReturn from "./pages/PayReturn";
 import Player from "./pages/Player";
 import AdminCourses from "./pages/admin/AdminCourses";
 import CourseCreate from "./pages/admin/CourseCreate";
@@ -37,6 +38,7 @@ export default function App() {
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="profile" element={<Profile />} />
           <Route path="checkout/:courseId" element={<Checkout />} />
+          <Route path="pay/return" element={<PayReturn />} />
           <Route path="learn/:courseId/:lessonId?" element={<Player />} />
         </Route>
 

@@ -35,24 +35,35 @@ export const lessonSchema = z.object({
 });
 export type LessonInput = z.infer<typeof lessonSchema>;
 
-/** Somali mobile-money wallets supported by WaafiPay (routes by number). */
+/**
+ * Payment methods. EVC / ZAAD / Sahal: WaafiPay (PIN prompt on the phone).
+ * eDahab: Sifalo Pay (PIN prompt). Card: Sifalo Pay's own secure page.
+ */
 export const PAYMENT_CHANNELS = [
   { value: "EVC", label: "EVC Plus", placeholder: "615 123 456" },
   { value: "ZAAD", label: "ZAAD", placeholder: "634 123 456" },
   { value: "SAHAL", label: "Sahal", placeholder: "907 123 456" },
+  { value: "EDAHAB", label: "eDahab", placeholder: "62 123 4567" },
+  { value: "CARD", label: "Kaar (Visa / Mastercard)", placeholder: "" },
 ] as const;
 
-export const paymentSchema = z.object({
-  payment_channel: z.enum(["EVC", "ZAAD", "SAHAL"], {
-    errorMap: () => ({ message: "Dooro EVC Plus, ZAAD ama Sahal" }),
-  }),
-  phone_number: z
-    .string()
-    .regex(
-      /^(\+?252|0)?\d{8,9}$/,
-      "Geli lambar mobile Soomaali ah oo sax ah, tusaale 61XXXXXXX"
-    ),
-});
+export const paymentSchema = z
+  .object({
+    payment_channel: z.enum(["EVC", "ZAAD", "SAHAL", "EDAHAB", "CARD"], {
+      errorMap: () => ({ message: "Dooro habka lacag bixinta" }),
+    }),
+    phone_number: z.string(),
+  })
+  .superRefine((v, ctx) => {
+    if (v.payment_channel === "CARD") return;
+    if (!/^(\+?252|0)?\d{8,9}$/.test(v.phone_number.replace(/\s/g, ""))) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["phone_number"],
+        message: "Geli lambar mobile Soomaali ah oo sax ah, tusaale 61XXXXXXX",
+      });
+    }
+  });
 export type PaymentInput = z.infer<typeof paymentSchema>;
 
 export const profileSchema = z.object({
