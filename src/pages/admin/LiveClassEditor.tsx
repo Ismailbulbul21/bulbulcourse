@@ -480,7 +480,7 @@ function RegistrationRow({
         </span>
       </div>
       <p className="lva-reg-info">
-        {LEVEL_LABEL[r.level]} · Prefers: {TIME_LABEL[r.preferred_time]}
+        {r.level ? `${LEVEL_LABEL[r.level]} · ` : ""}Prefers: {TIME_LABEL[r.preferred_time]}
       </p>
       {r.amount != null && (
         <p className="lva-reg-info">

@@ -14,7 +14,7 @@ export type LiveClassInput = Omit<LiveClass, "id" | "created_at" | "updated_at">
 export interface RegistrationInput {
   /** WhatsApp number. */
   phone: string;
-  level: LiveLevel;
+  level: LiveLevel | null;
   preferred_time: LivePreferredTime;
 }
 

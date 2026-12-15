@@ -179,7 +179,7 @@ export interface LiveRegistration {
   /** Empty for card payers (they give no number). */
   phone: string | null;
   city: string | null;
-  level: LiveLevel;
+  level: LiveLevel | null;
   preferred_time: LivePreferredTime;
   on_waitlist: boolean;
   status: LiveRegistrationStatus;

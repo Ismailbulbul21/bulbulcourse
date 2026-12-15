@@ -21,7 +21,7 @@ import {
   shortDuration,
   daysUntil,
 } from "../lib/live";
-import type { LiveClass, LiveLevel, PaymentChannel } from "../types/db";
+import type { LiveClass, PaymentChannel } from "../types/db";
 
 /** Published classes and the seats taken in each. */
 function useLiveData() {
@@ -361,7 +361,6 @@ function RegistrationSheet({
   const mine = mineQuery.data?.find((m) => m.class_id === cls.id);
   const [full, setFull] = useState(fullAtOpen);
   const paid = (cls.price ?? 0) > 0 && !full;
-  const [level, setLevel] = useState<LiveLevel | "">("");
   const [channel, setChannel] = useState<PaymentChannel>("EVC");
   // One number: the one they pay from, also kept as their contact number.
   const [number, setNumber] = useState("");
@@ -382,7 +381,7 @@ function RegistrationSheet({
 
   const submit = useMutation({
     mutationFn: async (): Promise<"registered" | "waitlist" | "paid" | "full"> => {
-      const input: RegistrationInput = { phone: number, level: level as LiveLevel, preferred_time: "any" };
+      const input: RegistrationInput = { phone: number, level: null, preferred_time: "any" };
       if (!paid) return LiveService.register(cls.id, input);
       const r = await LiveService.pay(cls.id, channel === "CARD" ? { ...input, phone: "" } : input, channel, channel === "CARD" ? "" : number);
       if (r.status === "redirect") {
@@ -417,7 +416,6 @@ function RegistrationSheet({
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!level) return setError("Fadlan dooro heerkaaga.");
     const cardPay = paid && channel === "CARD";
     if (!cardPay && number.replace(/[^0-9]/g, "").length < 7)
       return setError(paid ? "Fadlan qor lambarka lacagta ka bixi doonta." : "Fadlan qor lambarkaaga.");
@@ -478,11 +476,6 @@ function RegistrationSheet({
         price={(price ?? "").replace(".00", "")}
         paid={paid}
         full={full}
-        level={level}
-        setLevel={(l) => {
-          setLevel(l);
-          setError(null);
-        }}
         channel={channel}
         setChannel={setChannel}
         number={number}
