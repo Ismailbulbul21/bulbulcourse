@@ -44,22 +44,17 @@ export default function AdminLive() {
           <p className="wizard-step">Creator Studio</p>
           <h1>Macallin Gaar ah</h1>
         </div>
-        <Link to="/admin/live/new" className="btn btn-primary btn-lg">
-          + New group class
-        </Link>
       </div>
 
       <SoloAdmin />
 
-      <h2>Group classes</h2>
+      <details className="soa-groups" open={classes.length > 0}>
+      <summary>Group classes{classes.length > 0 && ` (${classes.length})`}</summary>
+      <p>
+        <Link to="/admin/live/new" className="btn btn-secondary btn-sm">+ New group class</Link>
+      </p>
       {classes.length === 0 ? (
-        <div className="empty-state">
-          <h3>No group classes</h3>
-          <p>Optional. A group class stays hidden until you publish it.</p>
-          <Link to="/admin/live/new" className="btn btn-primary">
-            + New group class
-          </Link>
-        </div>
+        <p className="muted">None. A group class is for several students together and stays hidden until you publish it.</p>
       ) : (
         <div className="lva-list">
           {classes.map((c) => {
@@ -99,6 +94,7 @@ export default function AdminLive() {
           })}
         </div>
       )}
+      </details>
     </div>
   );
 }

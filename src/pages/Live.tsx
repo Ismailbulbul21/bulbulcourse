@@ -63,7 +63,8 @@ export default function Live() {
   const [paying, setPaying] = useState<LiveClass | null>(null);
   const mineQuery = useMyLiveClasses();
   const [params, setParams] = useSearchParams();
-  const [selectedId, setSelectedId] = useState<string | null>(params.get("class"));
+  const [linkedId] = useState(params.get("class"));
+  const [selectedId, setSelectedId] = useState<string | null>(linkedId);
   const devForm = import.meta.env.DEV ? Number(params.get("f") ?? 0) || 0 : 0;
   const [registering, setRegistering] = useState(params.get("register") === "1" || devForm > 0);
   useEffect(() => {
@@ -72,11 +73,15 @@ export default function Live() {
 
   const classes = classesQuery.data ?? [];
   const cls = classes.find((c) => c.id === selectedId) ?? classes[0];
+  // A link to one group class shows that class without the 1-on-1 questions above it.
+  const linked = Boolean(linkedId) && (classesQuery.isPending || classes.some((c) => c.id === linkedId));
   const mine = cls ? mineQuery.data?.find((m) => m.class_id === cls.id) : undefined;
 
   return (
     <div className="rd lv">
-      {plansQuery.isPending ? (
+      {linked && classesQuery.isPending ? (
+        <Spinner label="Fasalka ayaa la soo saarayaa…" />
+      ) : linked ? null : plansQuery.isPending ? (
         <Spinner label="Fasallada ayaa la soo saarayaa…" />
       ) : plansQuery.isError ? (
         <ErrorMessage error={plansQuery.error} onRetry={() => plansQuery.refetch()} />

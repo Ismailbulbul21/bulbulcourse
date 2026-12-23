@@ -202,10 +202,41 @@ export interface SoloRequest {
   currency: string;
   /** Paid is not here: it is the class registration that turns "paid". */
   status: "new" | "approved" | "declined" | "cancelled";
-  /** The private class, once approved. */
+  /** The private class the student pays for (null only on old requests). */
   class_id: string | null;
+  /** Shown to the student when the admin says no. */
+  decline_reason: string;
+  /** Set when a paid request is declined: money owed back, then sent back. */
+  refund: "due" | "done" | null;
   created_at: string;
   updated_at: string;
+}
+
+/** Free live lesson with a public sign-up page (/cashar/<id>). */
+export interface FreeLesson {
+  id: string;
+  title: string;
+  description: string;
+  starts_at: string;
+  duration_minutes: number;
+  /** Open for new sign-ups. */
+  is_open: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+/** Given only after signing up. */
+export interface FreeLessonLinks {
+  whatsapp_link: string;
+  lesson_link: string;
+}
+
+export interface FreeLessonSignup {
+  id: string;
+  lesson_id: string;
+  name: string;
+  phone: string;
+  created_at: string;
 }
 
 export interface LiveRegistration {
