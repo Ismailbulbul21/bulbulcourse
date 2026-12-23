@@ -62,6 +62,9 @@ export default function AdminCourses() {
           <h1>My Courses</h1>
         </div>
         <div className="lva-hero-actions">
+          <Link to="/admin/cashar" className="btn btn-secondary btn-lg">
+            📢 Free live lessons
+          </Link>
           <Link to="/admin/live" className="btn btn-secondary btn-lg">
             🎥 Macallin Gaar ah
           </Link>

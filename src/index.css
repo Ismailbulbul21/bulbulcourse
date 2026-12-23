@@ -912,6 +912,13 @@ input[type="file"] { border: none; padding: 0.25rem 0; box-shadow: none; }
 .resource-list li { display: flex; justify-content: space-between; align-items: center; padding: 0.38rem 0; }
 
 /* ── Responsive ───────────────────────────────────────────── */
+/* Tablets: the menu gets its own row under the logo. */
+@media (max-width: 1040px) {
+  .navbar { flex-wrap: wrap; row-gap: 0.3rem; }
+  .nav-links { order: 3; flex: 1 1 100%; }
+  .nav-links a { white-space: nowrap; }
+  .nav-auth { margin-left: auto; }
+}
 @media (max-width: 940px) {
   .course-detail-grid { grid-template-columns: 1fr; gap: 1.5rem; }
   .purchase-card { position: static; order: -1; max-width: 480px; }

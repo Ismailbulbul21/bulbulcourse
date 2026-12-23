@@ -415,7 +415,10 @@ body { font-family: "Plus Jakarta Sans", -apple-system, "Segoe UI", Roboto, Aria
 @media (max-width: 600px) {
   .rd-hero { padding: 2rem 1.3rem; border-radius: 22px; }
   .nav-auth .bi-en { display: none; }
-  .nav-auth .btn { padding: .45rem .8rem; font-size: .88rem; }
+  .nav-auth { flex: 1 1 0; min-width: 0; justify-content: flex-end; gap: .15rem; }
+  .nav-auth > * { flex: none; white-space: nowrap; }
+  .nav-auth .nav-profile { flex: 0 1 auto; display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .nav-auth .btn { padding: .45rem .6rem; font-size: .86rem; }
   .rd-lead { font-size: 1rem; }
   .rd-proof { gap: 1rem 1.6rem; }
   .rd-proof b { font-size: 1.1rem; }

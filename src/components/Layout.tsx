@@ -22,7 +22,7 @@ export default function Layout() {
           <NavLink to="/" end>
             Koorsooyinka
           </NavLink>
-          <NavLink to="/live">Macallin Gaar ah</NavLink>
+          {/* /live (Macallin Gaar ah) and /cashar (Cashar Bilaash) work by link only: hidden from the menu on purpose. */}
           {user && <NavLink to="/dashboard">Waxbarashadayda</NavLink>}
           {isAdmin && <NavLink to="/admin">Admin</NavLink>}
         </nav>

@@ -3,6 +3,7 @@ import Layout from "./components/Layout";
 import { AdminRoute, ProtectedRoute } from "./components/ProtectedRoute";
 import Catalog from "./pages/Catalog";
 import Live, { LiveClassRedirect } from "./pages/Live";
+import FreeLessonPage from "./pages/FreeLessonPage";
 import CourseDetail from "./pages/CourseDetail";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
@@ -18,6 +19,7 @@ import CourseCreate from "./pages/admin/CourseCreate";
 import CourseEditor from "./pages/admin/CourseEditor";
 import LessonEditor from "./pages/admin/LessonEditor";
 import AdminLive from "./pages/admin/AdminLive";
+import AdminFree from "./pages/admin/AdminFree";
 import LiveClassEditor from "./pages/admin/LiveClassEditor";
 import NotFound from "./pages/NotFound";
 
@@ -29,6 +31,7 @@ export default function App() {
         <Route path="course/:courseId" element={<CourseDetail />} />
         <Route path="live" element={<Live />} />
         <Route path="live/:classId" element={<LiveClassRedirect />} />
+        <Route path="cashar/:lessonId?" element={<FreeLessonPage />} />
         <Route path="login" element={<Login />} />
         <Route path="signup" element={<Signup />} />
         <Route path="forgot-password" element={<ForgotPassword />} />
@@ -50,6 +53,7 @@ export default function App() {
             path="admin/courses/:courseId/lessons/:lessonId"
             element={<LessonEditor />}
           />
+          <Route path="admin/cashar" element={<AdminFree />} />
           <Route path="admin/live" element={<AdminLive />} />
           <Route path="admin/live/:classId" element={<LiveClassEditor />} />
         </Route>
