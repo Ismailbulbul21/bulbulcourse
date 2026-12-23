@@ -167,6 +167,43 @@ export interface LiveClass {
   is_published: boolean;
   registration_open: boolean;
   sort_order: number;
+  /** Set on a private 1-on-1 class: the only student who can see and pay for it. */
+  for_user: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/** Price of one month of 1-on-1 lessons in a subject. */
+export interface SoloPlan {
+  category: LiveCategory;
+  price: number | null;
+  currency: string;
+  is_open: boolean;
+}
+
+export interface SoloRequest {
+  id: string;
+  user_id: string;
+  name: string;
+  phone: string;
+  category: LiveCategory;
+  /** The student's answers (null on requests older than the questions). */
+  coded: "no" | "some" | "yes" | null;
+  has_computer: boolean | null;
+  day_part: "morning" | "afternoon" | "evening" | null;
+  ready_to_pay: boolean | null;
+  /** 1 to 3; a month is 4 weeks. */
+  months: number;
+  /** Agreed on WhatsApp and set when approved; hh:mm:ss in Somalia time. */
+  class_days: number[] | null;
+  start_time: string | null;
+  /** The total for all the months, as the student saw it when asking. */
+  price: number;
+  currency: string;
+  /** Paid is not here: it is the class registration that turns "paid". */
+  status: "new" | "approved" | "declined" | "cancelled";
+  /** The private class, once approved. */
+  class_id: string | null;
   created_at: string;
   updated_at: string;
 }

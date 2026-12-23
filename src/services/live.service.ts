@@ -9,7 +9,7 @@ import type {
   PaymentChannel,
 } from "../types/db";
 
-export type LiveClassInput = Omit<LiveClass, "id" | "created_at" | "updated_at">;
+export type LiveClassInput = Omit<LiveClass, "id" | "created_at" | "updated_at" | "for_user">;
 
 export interface RegistrationInput {
   /** WhatsApp number. */
@@ -27,12 +27,13 @@ export interface MyLiveClass {
 }
 
 export const LiveService = {
-  /** Published classes (row-level security hides the rest from visitors). */
+  /** Published group classes (row-level security hides the rest; 1-on-1 is in SoloService). */
   async listPublished(): Promise<LiveClass[]> {
     const { data, error } = await supabase
       .from("live_classes")
       .select("*")
       .eq("is_published", true)
+      .is("for_user", null)
       .order("sort_order")
       .order("start_date", { nullsFirst: false })
       .abortSignal(queryTimeoutSignal());
@@ -118,6 +119,7 @@ export const LiveService = {
     const { data, error } = await supabase
       .from("live_classes")
       .select("*")
+      .is("for_user", null)
       .order("sort_order")
       .order("created_at", { ascending: false })
       .abortSignal(queryTimeoutSignal());

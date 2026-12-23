@@ -9,6 +9,7 @@ import CourseCover from "../components/CourseCover";
 import IntroVideo from "../components/IntroVideo";
 import Spinner from "../components/Spinner";
 import ErrorMessage from "../components/ErrorMessage";
+import { useSoloPlans } from "../components/SoloClass";
 import { dayRange, daysUntil, formatTime, shortDate } from "../lib/live";
 import "../home.css";
 
@@ -134,6 +135,21 @@ function liveWhen(c: LiveClass): string {
 }
 
 function LiveBox({ live, variant }: { live?: LiveClass; variant: string }) {
+  const plans = useSoloPlans();
+  const open = (plans.data ?? []).filter((p) => p.is_open && p.price != null);
+  if (!live && open.length > 0) {
+    return (
+      <Link to="/live" className={`hl hl-${variant}`}>
+        <span className="hl-badge">● 1-1</span>
+        <span className="hl-body">
+          <b>Macallin Gaar ah</b>
+          <span>Adiga iyo macallinka oo keliya</span>
+          <span className="hl-sub">App ama website, af Soomaali</span>
+        </span>
+        <span className="hl-go">Fiiri →</span>
+      </Link>
+    );
+  }
   if (!live) return null;
   const d = daysUntil(live);
   return (

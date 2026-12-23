@@ -8,6 +8,7 @@ import { formatPrice } from "../components/CourseCard";
 import "../live.css";
 import "../live-form.css";
 import LiveRegisterForm from "../components/LiveRegisterForm";
+import SoloClass, { MySoloRow, useSoloPlans } from "../components/SoloClass";
 import Spinner from "../components/Spinner";
 import ErrorMessage from "../components/ErrorMessage";
 import {
@@ -50,14 +51,16 @@ function TeacherBox() {
 }
 
 /**
- * Fasallo Toos ah: live group classes on Google Meet, shown in full on this
- * page (tabs pick the class when there are several). Students log in, then
+ * "Macallin Gaar ah": 1-on-1 lessons first, then any published group class,
+ * shown in full (tabs pick the class when there are several). Students log in, then
  * pay for a seat (pay-live-class edge function) or sign up free for a free
  * class or the waiting list. Phone numbers are readable only by the admin.
  * ?class=<id> picks a class; ?register=1 (back from log-in) opens the sheet.
  */
 export default function Live() {
   const { classesQuery, taken } = useLiveData();
+  const plansQuery = useSoloPlans();
+  const [paying, setPaying] = useState<LiveClass | null>(null);
   const mineQuery = useMyLiveClasses();
   const [params, setParams] = useSearchParams();
   const [selectedId, setSelectedId] = useState<string | null>(params.get("class"));
@@ -73,17 +76,17 @@ export default function Live() {
 
   return (
     <div className="rd lv">
-      {classesQuery.isPending ? (
+      {plansQuery.isPending ? (
         <Spinner label="Fasallada ayaa la soo saarayaa…" />
-      ) : classesQuery.isError ? (
-        <ErrorMessage error={classesQuery.error} onRetry={() => classesQuery.refetch()} />
-      ) : !cls ? (
-        <div className="empty-state">
-          <h1>Fasallo Toos ah</h1>
-          <h3>Fasallo cusub ayaa dhawaan furmaya</h3>
-          <p>Dib u soo eeg wax yar kadib.</p>
-        </div>
+      ) : plansQuery.isError ? (
+        <ErrorMessage error={plansQuery.error} onRetry={() => plansQuery.refetch()} />
       ) : (
+        <SoloClass plans={plansQuery.data} onPay={setPaying} />
+      )}
+
+      {classesQuery.isError ? (
+        <ErrorMessage error={classesQuery.error} onRetry={() => classesQuery.refetch()} />
+      ) : cls && (
         <>
           {classes.length > 1 && (
             <div className="lv-tabs" role="tablist" aria-label="Fasallada">
@@ -107,11 +110,11 @@ export default function Live() {
             mine={mine}
             onRegister={() => setRegistering(true)}
           />
+          <TeacherBox />
         </>
       )}
 
-      <TeacherBox />
-
+      {paying && <RegistrationSheet cls={paying} full={false} onClose={() => setPaying(null)} />}
       {registering && cls && (
         <RegistrationSheet
           cls={cls}
@@ -562,9 +565,11 @@ export function MyLiveSection() {
   const rows = (mineQuery.data ?? [])
     .map((m) => ({ m, cls: classesQuery.data?.find((c) => c.id === m.class_id) }))
     .filter((r): r is { m: MyLiveClass; cls: LiveClass } => Boolean(r.cls));
-  if (rows.length === 0) return null;
+  if (rows.length === 0) return <MySoloRow />;
 
   return (
+    <>
+    <MySoloRow />
     <section className="lv-my">
       <h2>Fasalladayda toos ah</h2>
       {rows.map(({ m, cls }) => (
@@ -590,6 +595,7 @@ export function MyLiveSection() {
         </div>
       ))}
     </section>
+    </>
   );
 }
 

@@ -59,7 +59,7 @@ export default function LiveClassEditor() {
   return (
     <div className="page">
       <p>
-        <Link to="/admin/live">← Fasallo Toos ah</Link>
+        <Link to="/admin/live">← Macallin Gaar ah</Link>
       </p>
       <div className="admin-hero">
         <div>
@@ -269,7 +269,7 @@ function ClassForm({ classId, initial }: { classId: string | null; initial: Live
           checked={v.is_published}
           onChange={(e) => set("is_published", e.target.checked)}
         />
-        Published <span className="bi-en">(show on the Fasallo Toos ah page)</span>
+        Published <span className="bi-en">(show on the Macallin Gaar ah page)</span>
       </label>
       <label className="lva-check">
         <input

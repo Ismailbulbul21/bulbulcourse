@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { LiveService } from "../../services/live.service";
+import SoloAdmin from "../../components/admin/SoloAdmin";
 import Spinner from "../../components/Spinner";
 import ErrorMessage from "../../components/ErrorMessage";
 import { CATEGORY_LABEL, formatDate, scheduleLine } from "../../lib/live";
@@ -41,19 +42,22 @@ export default function AdminLive() {
       <div className="admin-hero">
         <div>
           <p className="wizard-step">Creator Studio</p>
-          <h1>Fasallo Toos ah</h1>
+          <h1>Macallin Gaar ah</h1>
         </div>
         <Link to="/admin/live/new" className="btn btn-primary btn-lg">
-          + New live class
+          + New group class
         </Link>
       </div>
 
+      <SoloAdmin />
+
+      <h2>Group classes</h2>
       {classes.length === 0 ? (
         <div className="empty-state">
-          <h3>No live classes yet</h3>
-          <p>Create one for mobile and one for web. They stay hidden until you publish them.</p>
+          <h3>No group classes</h3>
+          <p>Optional. A group class stays hidden until you publish it.</p>
           <Link to="/admin/live/new" className="btn btn-primary">
-            + New live class
+            + New group class
           </Link>
         </div>
       ) : (

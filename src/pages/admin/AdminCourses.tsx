@@ -63,7 +63,7 @@ export default function AdminCourses() {
         </div>
         <div className="lva-hero-actions">
           <Link to="/admin/live" className="btn btn-secondary btn-lg">
-            🎥 Fasallo Toos ah
+            🎥 Macallin Gaar ah
           </Link>
           <Link to="/admin/courses/new" className="btn btn-primary btn-lg">
             + Create Course
